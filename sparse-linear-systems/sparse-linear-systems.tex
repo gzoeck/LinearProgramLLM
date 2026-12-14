@@ -1,0 +1,255 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=23mm,bottom=23mm,headheight=23pt,headsep=17pt,footskip=27pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{amsmath,amssymb}
+\usepackage{newtxmath}
+\usepackage{microtype,xcolor,enumitem,fancyhdr}
+\definecolor{ink}{HTML}{152C40}
+\definecolor{accent}{HTML}{086961}
+\definecolor{muted}{HTML}{42596B}
+\definecolor{line}{HTML}{C3D3DA}
+\definecolor{pale}{HTML}{EFF6F5}
+\usepackage[colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={Sparse linear systems in near-linear space},pdfauthor={}]{hyperref}
+\setlength{\parindent}{0pt}
+\linespread{1.078}
+\setlength{\parskip}{6pt plus 1pt minus .4pt}
+\setlength{\emergencystretch}{1.5em}
+\setlist[enumerate]{leftmargin=21pt,label=\textcolor{accent}{\sffamily\bfseries\arabic*.},itemsep=4pt,topsep=3pt,parsep=0pt}
+\newcommand{\Ot}{\widetilde O}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\nm}[1]{\norm{#1}_\infty}
+\newcommand{\neuc}[1]{\norm{#1}_2}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\rd}{\operatorname{round}}
+\newcommand{\den}{\operatorname{den}}
+\newcommand{\cent}{\operatorname{ctr}}
+\newcommand{\subhead}[1]{\par\vspace{6pt}{\sffamily\bfseries\large\color{accent}#1}\par\nobreak}
+\newcommand{\heading}[2]{\newpage\pdfbookmark[1]{#2}{page#1}{\sffamily\bfseries\color{ink}\fontsize{20}{23}\selectfont\textcolor{accent}{#1}\hspace{9pt}#2\par}\vspace{2pt}}
+\newcommand{\focus}[1]{\par\vspace{2pt}{\setlength{\fboxsep}{9pt}\noindent\colorbox{pale}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}#1\end{minipage}}}\par\vspace{2pt}}
+\newcommand{\key}[1]{\textcolor{accent}{\textbf{#1}}}
+\newcommand{\qedmark}{\hfill\(\textcolor{accent}{\blacksquare}\)}
+\ifdefined\externalfolio
+  \pagestyle{empty}
+\else
+  \pagestyle{fancy}\fancyhf{}
+  \fancyhead[L]{\small\sffamily\color{muted}Sparse linear systems}
+  \fancyhead[R]{\small\sffamily\color{muted}Bit complexity}
+  \renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height .5pt\hfill}}
+  \fancyfoot[R]{\small\sffamily\color{accent}\bfseries\thepage}
+\fi
+\begin{document}
+\color{ink}
+\setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\pdfbookmark[1]{The result}{result}
+{\sffamily\bfseries\fontsize{24}{27}\selectfont Sparse linear systems in near-linear space\par}
+{\sffamily\large\color{accent}Deterministic reconstruction with a single common denominator\par}
+\vspace{5pt}
+Let \(A\in\R^{n\times n}\) be nonsingular with \(m\) nonzero entries, let \(b\in\R^n\), and write \(\kappa=\kappa_2(A)\). Entries are binary numbers \(u2^e\) with at most \(B\) bits for the signed significand and exponent together. Use an indexed sparse list and charge bit costs for arithmetic and addressing. All logarithms without a subscript are binary. Set
+\[
+  E=\lceil\log(1/\epsilon)\rceil,\qquad \eta=2^{-E},\qquad
+  \rho=1+E+\lceil\log(n+1)\rceil+\lceil\log\kappa\rceil,\qquad 0<\epsilon\le\tfrac12.
+\]
+\focus{\key{Theorem.} A deterministic algorithm, requiring no condition-number estimate, returns a dyadic vector \(\widehat x\) with \(\neuc{A\widehat x-b}\le\epsilon\neuc b\). Its costs, including input and output storage, are
+\[
+ \text{bit operations}\quad \Ot(mB+mn\rho)
+ \qquad\qquad
+ \text{bits of space}\quad \Ot(mB+n\rho).
+\]
+For short inputs, polynomial conditioning and inverse-polynomial accuracy, these are \(\Ot(mn)\) time and \(\Ot(m)\) space. With read-only short inputs, the working space can be reduced to \(\Ot(n\rho)\) bits.}
+Here \(\Ot\) hides polylogarithms of dimensions and bit lengths. A common output exponent permits large input scales. Each output significand has \(O(\rho)\) bits.
+\subhead{Where the space goes}
+Kelner [1] changes the matrix so that a modular lifting step amounts to a sparse matrix-vector product. The step itself fits in a few short vectors. Saving \(\Theta(n)\) digits for each of \(n\) coordinates for rational reconstruction accounts for the quadratic storage.
+
+Liu, Nguyen and Yang [2] give a way to stream an integer solution after clearing its denominator with a determinant. Here the key is to find a suitable multiplier directly, within the cost of \(O(n)\) lifting steps. It need not be the least common denominator. We reconstruct one scalar at a time, allowing incorrect guesses. A wrong guess leaves a long sequence of zero digits. When a nonzero digit finally appears, the length of that sequence forces a large denominator or a large block of work already in progress.
+\subhead{The integer problem}
+Let \(R\ge4\) be a power of two, \(C\in\Z^{n\times n}\) have at most \(m\) nonzeros, and let \(f\in\Z^n\). Assume
+\[
+ M=I+RC,\qquad \nm{C}\le R/2,\qquad z=M^{-1}f,\qquad \nm{z}<1. \tag{1}
+\]
+Matrix infinity norms are maximum absolute row sums. Thus \(\nm{M}\le R^2\), and \(\det M\equiv1\pmod R\). For a rational vector \(u\), let \(\den(u)\) be the least positive integer clearing it. Cramer's rule and Hadamard's inequality give
+\[
+        q_0=\den(z)\mid |\det M|,\qquad q_0\le R^{2n}.
+\]
+\key{Denominator lemma.} Under (1), we can find \(D>0\) with \(Dz\in\Z^n\) and \(\log D=O(n\log R)\) using \(\Ot(mn\log R)\) bit operations and \(\Ot(n\log R)\) working bits beyond access to \(C\). Here and below \(m\ge n\) is the sparsity bound from the original nonsingular system.
+
+\subhead{How the pieces fit together}
+Sections 1--3 prove the denominator bound. Section 4 uses one last pass to obtain the few leading bits needed for each answer and proves the residual test. Section 5 accounts for every pass, including failed precision trials, and gives an example with repeated false guesses.
+\heading{1}{Streaming a block of digits}
+Maintain the short integer vector \(c\), initially \(f\). The associated rational vector \(u=M^{-1}c\) is used only for analysis. All of its denominators are odd. Reducing any coordinate modulo a power of \(R\) therefore makes sense, by inverting its denominator. For an even modulus \(P\), write \(\cent_P\) for the representative in \([-P/2,P/2)\).
+\subhead{The update}
+Choose an even length \(s\ge2\) and an odd multiplier \(1\le d\le R^{s/2}\). In a block of length \(s\), define
+\[
+ v=\cent_{R^s}(du),\qquad
+ c'=\frac{dc-Mv}{R^s},\qquad
+ u'=M^{-1}c'=\frac{du-v}{R^s}.\tag{2}
+\]
+The vector \(c'\) is integral since \(Mv\equiv dc\pmod{R^s}\). If \(\nm u<1\), then
+\[
+ \nm{u'}< R^{-s/2}+\tfrac12<1,\qquad \nm{c'}<R^2.
+\]
+Writing \(q=\den(u)\), the new denominator is exactly
+\[
+                     \den(u')=\frac{q}{\gcd(q,d)}.\tag{3}
+\]
+Indeed, multiplication by \(d\) gives this denominator, subtracting an integer vector leaves it unchanged, and division by \(R^s\) cannot remove any odd factor. It also cannot introduce a factor of two since \(u'=M^{-1}c'\). The same identity holds for each coordinate separately. A zero coordinate of \(u\) stays zero forever.
+\subhead{Computing the update one digit at a time}
+Write \(d=\sum_{k=0}^{s-1}d_kR^k\) in ordinary base \(R\). Start with \(w_0=0\). For \(k=0,\ldots,s-1\), compute
+\[
+ T_k=w_k+d_k c,\qquad
+ a_k=T_k\bmod R,\qquad
+ w_{k+1}=\frac{T_k-a_k}{R}-Ca_k.\tag{4}
+\]
+Use residues in \([0,R)\) except on the last digit, where the interval is \([-R/2,R/2)\). The update gives \(Rw_{k+1}=w_k+d_kc-Ma_k\). Multiplying by \(R^k\) and summing shows that
+\[
+ R^s w_s=dc-M\sum_{k=0}^{s-1}R^ka_k.
+\]
+The digit sum is centered, and \(M\) is invertible modulo \(R^s\). Hence the sum equals \(v\) and \(w_s=c'\). A single bit per coordinate records whether any of its digits was nonzero. This is equivalent to \(v_i\ne0\), even with the signed last digit.
+\focus{\key{Space accounting.} The multiplier is fed in one digit at a time. The vector \(dc\) is never formed. Since
+\[
+ \nm{w_{k+1}}\le \nm{w_k}/R+\nm c+1+R\nm C,
+\]
+we have \(\nm{w_k}\le4R^2\). The row sums and all partial products in (4) also have \(O(\log R)\) bits per entry. Each digit costs \(\Ot(m\log R)\) bit operations.}
+For a scalar query \(u_i\bmod R^L\), run (4) with multiplier one for \(L\) digits, saving just coordinate \(i\) and discarding the tentative final carry. Write each digit directly into its bit positions. The original \(c\) survives unchanged. This uses \(O((n+L)\log R)\) bits for vectors and scalar digits.
+
+\heading{2}{Choosing the next coordinate and length}
+Initialize \(c=f\), \(D=1\) and a counter \(g_i=0\) for each coordinate. Before each block, \(g_i\) is the sum of the lengths of the immediately preceding consecutive blocks with \(v_i=0\). Tentative scalar queries do not count. Initially there is no priority choice.
+\subhead{Algorithm}
+\begin{enumerate}
+\item \textbf{Choose a target.} If \(c=0\), return \(D\). If the preceding block set a priority choice \((i,t)\), use it once. Otherwise set \(t=1\) and select a coordinate with \(u_i\not\equiv0\pmod{R^2}\). Two digits of (4) with multiplier one suffice. Such a coordinate exists since \(0<\nm c<R^2\) and \(c=Mu\).
+\item \textbf{Try a scalar reconstruction.} Set \(s=2t\). Query coordinate \(i\) to \(11s\) digits. Seek a reduced fraction \(a/d\) satisfying
+\[
+   |a|\le R^t,\qquad 1\le d\le R^t,\qquad d\text{ odd},\qquad
+   d u_i\equiv a\pmod{R^{11s}}.\tag{5}
+\]
+If none exists, double \(t\) and repeat this step. Use the first candidate found. The test does not assume that the candidate is correct.
+\item \textbf{Commit one block.} Run (2) by (4) with this \(s,d\). Replace \(c\) by \(c'\) and multiply \(D\) by \(d\). Record the flags \(v_j\ne0\).
+\item \textbf{Set the next priority.} Among the flagged coordinates choose \(j\) with largest \emph{old} counter \(G=g_j\). If there is such a coordinate and \(G\ge4s\), prescribe
+\[
+              (i,t)=\bigl(j,\lfloor G/4\rfloor\bigr)
+               \quad\text{for the next block}.\tag{6}
+\]
+Otherwise clear the priority. Reset each flagged counter to zero and add \(s\) to all the others. Return to step 1. Break all ties by smallest index.
+\end{enumerate}
+\subhead{Why the starting length is safe}
+Suppose \(v_j\ne0\) after a run of length \(G\) with zero blocks in coordinate \(j\). At the start of the current block, \(u_j\ne0\). In each preceding block of length \(r\) with \(v_j=0\), (2) multiplied the magnitude of this coordinate by at most \(R^{-r/2}\). Thus
+\[
+ 0<|u_j|<R^{-G/2},\qquad
+ \den(u_j)>R^{G/2},\qquad
+ \den(u'_j)>R^{(G-s)/2}.
+\]
+The last bound uses (3). If \(G\ge4s\), the next target is nonzero and its denominator exceeds \(R^{\lfloor G/4\rfloor}\). Thus every target is nonzero, and any initial \(t>1\) is justified by its true denominator.
+\subhead{The cost of a single block}
+Let \(r=\den(u_i)\) at selection. Since \(|u_i|<1\), its reduced numerator has magnitude less than \(r\). Once \(R^t\ge r\), (5) must return the true fraction. Uniqueness follows by cross-multiplying since \(R^{11s}>2R^{2t}\). Fast bounded rational reconstruction [1, Thm. 2.3] and a check of (5) cost \(\Ot(s\log R)\) bit operations. The initial choice and doubling imply
+\[
+       s\le \max\{2,4\log_R r\}\le 8n.\tag{7}
+\]
+Indeed, if doubling occurred, the preceding trial failed at \(t/2\), so \(r>R^{t/2}\). All trials for this block together query fewer than \(22s\) digits.
+
+\heading{3}{Why the total block length is linear}
+Call a block \emph{correct} if its fraction \(a/d\) equals the target \(u_i\) at its start. This is a distinction for the proof alone. Since \(|a|\le R^{s/2}< R^s/2\), (5) makes \(v_i=a\) in (2), whether or not the block is correct.
+\subhead{Correct blocks have total length at most \(10n\)}
+A correct block sends a nonzero coordinate to zero permanently. There are at most \(n\) such blocks. Its \(d\) divides the current common denominator, so (3) decreases that denominator by a factor of \(d\). No other block increases it. By (7),
+\[
+ \sum_{\text{correct }j}s_j
+   \le 2n+4\sum_{\text{correct }j}\log_R d_j
+   \le 2n+4\log_R q_0\le10n.\tag{8}
+\]
+\subhead{Each incorrect block forces a larger block nearby}
+Place the blocks consecutively on a line, giving block \(j\) length \(s_j\), start \(b_j\) and end \(e_j\). Consider an incorrect block \(j\) of length \(s\) targeting coordinate \(i\). Immediately afterwards
+\[
+         u'_i=\frac{du_i-a}{R^s}\ne0,\qquad u'_i\equiv0\pmod{R^{10s}}.\tag{9}
+\]
+Let \(k>j\) be the first subsequent block with \(v_i\ne0\). It must occur. Until then this coordinate remains nonzero and each zero block divides it by a power of \(R\) after multiplying by an odd integer. Its numerator has only finitely many factors of two. Thus neither termination at zero nor infinitely many zero blocks can intervene.
+
+Put \(W=s_{j+1}+\cdots+s_k\). Equation (9) implies \(W>10s\), since a cumulative shift of at most \(10s\) could only emit zeros. Just before block \(k\), we have \(g_i\ge W-s_k\).
+\begin{enumerate}
+\item If \(W\le5s_k\), assign \(j\) to block \(p=k\).
+\item If \(W>5s_k\), then \(g_i>4s_k\). Rule (6) selects a counter \(G\ge g_i\), possibly from a different coordinate. The priority target is nonzero, so block \(p=k+1\) exists and
+\[
+             s_p\ge 2\lfloor G/4\rfloor\ge G/4\ge(W-s_k)/4>W/5.
+\]
+\end{enumerate}
+In both cases \(W\le 5s_p\). Consequently the assigned block satisfies
+\[
+         s_p>2s_j,\qquad e_p-b_j\le s_j+W+s_p<7s_p.\tag{10}
+\]
+\subhead{Overlapping assignments cost only a constant factor}
+By (7) lengths are bounded, so repeatedly following assignments must reach a correct block. This also proves termination. An infinite execution would have only finitely many correct blocks, but each later incorrect block would require another correct block in its future.
+
+Group each block with its eventual correct block \(r\). Along any chain the lengths more than double, so (10) places every member of this group inside \([e_r-14s_r,e_r]\), since \(7(1+1/2+1/4+\cdots)=14\). Members have disjoint interiors, regardless of how many assignments merge. From (8),
+\[
+                            \sum_j s_j\le14\sum_{\text{correct }r}s_r\le140n.\tag{11}
+\]
+At termination \(u=0\). Equation (3) gives \(q_0\mid D=\prod_jd_j\), and \(D\le R^{70n}\). This proves the combinatorial part of the denominator lemma.\qedmark
+
+\heading{4}{Returning a certified short solution}
+If \(b=0\), return zero. Otherwise choose \(\alpha,\beta\) so that \(A_0=2^{-\alpha}A\) and \(b_0=2^{-\beta}b\) each have largest absolute entry in \([1/2,1)\). This preserves \(\kappa\). Starting with \(h=1+E+\lceil\log n\rceil\), use
+\[
+ S=2^h,\qquad R=S^2,\qquad C=\rd(SA_0),\qquad f=\rd(Sb_0).
+\]
+Round to nearest, breaking ties consistently. Since \(S\ge2n\), we have \(\nm C\le nS\le R/2\). Write \(z=(I+RC)^{-1}f\) and \(y=Rz\), so
+\[
+ \widetilde A y=f/S,\qquad \widetilde A=C/S+I/(RS).\tag{12}
+\]
+\subhead{One final pass}
+Apply the denominator algorithm. Early trials may violate \(\nm z<1\). Reject a trial before attempting any block length \(s\) that would bring the committed total above \(140n\), or if a required nonzero target cannot be found. By (11) and the target rule, these safeguards cannot reject a trial satisfying (1). A failed trial is repeated with \(h\) doubled.
+
+When \(D\) is returned, set \(L=\lfloor\log_R D\rfloor+2\), so \(R^{L-2}\le D<R^{L-1}\). Run (4) on the original \(f\) with multiplier \(D\) for \(L\) digits. This recurrence works for every \(D<R^L\). If the final carry is nonzero, reject the trial. Under (1) the centered result is exactly \(V=Dz\), since it is integral and \(\nm V<D<R^L/2\). Thus its final carry is zero.
+
+Retain the highest four digit positions, or all positions if \(L\le4\). Let \(V_*\) denote the result with omitted low digits set to zero. The leading digit is signed. Compute
+\[
+              p_i=\rd\bigl(R^2(V_*)_i/D\bigr),\qquad \widehat y=p/R.
+\]
+For \(L>4\) the discarded part has magnitude below \(R^{L-4}\) per coordinate. Under (1) this gives
+\[
+      \nm{\widehat y-y}\le \frac{R\,R^{L-4}}{D}+\frac1{2R}\le\frac2R.\tag{13}
+\]
+For \(L\le4\) only the rounding error remains. Long divisions are done one coordinate at a time.
+\subhead{Checking the result using only short integers}
+\focus{Accept only if \(\displaystyle 2n\bigl(\nm{C\widehat y-f}+n\nm{\widehat y}+1\bigr)\le\eta S.\)\hfill (14)\\[3pt]
+On acceptance return \(\widehat x=2^{\beta-\alpha}\widehat y\). Otherwise double \(h\) and repeat.}
+Entrywise rounding implies
+\[
+ S\nm{A_0\widehat y-b_0}\le\nm{C\widehat y-f}+\tfrac n2\nm{\widehat y}+\tfrac12.
+\]
+Since \(\neuc{b_0}\ge1/2\) and \(\sqrt n\le n\), test (14) guarantees the requested relative residual even on an early trial. Undoing the normalization preserves the ratio.
+
+\key{Eventual acceptance.} If \(S\ge16\kappa n^3/\eta\), then \(\sigma_{\min}(A_0)\ge1/(2\kappa)\) and \(\neuc{\widetilde A-A_0}\le n/S\le1/(4\kappa)\). Thus \(\nm y\le4\kappa\sqrt n<R\), proving (1). By (12)--(13),
+\[
+     \nm{C\widehat y-f}\le 2nS/R+\nm y/R\le2,\qquad
+     \nm{\widehat y}\le4\kappa\sqrt n+1.
+\]
+The left side of (14) is at most \(16\kappa n^3\), so the trial succeeds. In particular the last \(h\) is \(O(\rho)\).
+
+\heading{5}{Bit costs and an example}
+Write \(\lambda=\log R=2h\). Use fast integer arithmetic, including quasi-linear multiplication, division and bounded rational reconstruction. Charging for the bit lengths of indices changes only logarithmic factors.
+\subhead{Work and space for a fixed precision}
+The default target test costs two digits. For a committed block of length \(s\), all scalar queries cost fewer than \(22s\) digits and the update costs \(s\) digits. Equation (11) bounds their sum by \(O(n)\). A last unfinished search in a rejected trial also costs \(O(n)\) digits by the cap and geometric doubling. Even on such trials \(\nm c\le R^2\) follows directly from (2), since \(\nm f\le S\) and
+\[
+      \nm{c'}\le R^{-s/2}\nm c+\tfrac12\nm M.
+\]
+Thus (4) always fits the stated bit bounds. The scalar tests together take \(\Ot(n\lambda)\) bit operations. Their space is bounded by their time. Each counter is at most \(140n\). The sparse products, flags and counters cost \(\Ot(mn\lambda)\) bit operations altogether.
+
+Each partial product \(D\) has at most \(70n\lambda+1\) bits. Even multiplying into it separately after every block costs only \(\Ot(n^2\lambda)\) bit operations in total. The final pass takes \(L=O(n)\) digits. Store \(V_*\) by its four top digits per coordinate and a common shift. Each division involves \(O(n\lambda)\) bits, so the \(n\) divisions take \(\Ot(n^2\lambda)\) time and \(\Ot(n\lambda)\) reusable space. As \(D\ge R^{L-2}\), even the centered output bound \(\nm{V_*}\le R^L/2\) gives \(O(\lambda)\)-bit integers \(p_i\). Test (14) uses one sparse product on short integers after clearing the scale \(R\).
+
+Since \(m\ge n\), this proves the denominator lemma's costs and bounds the entire trial by \(\Ot(mn\lambda)\) bit operations and \(\Ot(n\lambda)\) working bits beyond the matrix representation.
+\subhead{Encoded inputs and the precision search}
+Compute \(\alpha\) by maximizing \(e+\lfloor\log|u|\rfloor+1\) over nonzero entries \(u2^e\), and similarly for \(\beta\). When rounding \(SA_0\), compare the shifted exponent to the rounding threshold first. Values of magnitude less than \(1/2\) round to zero without expanding a large exponent. The other entries need only shifts of size \(O(B+h)\).
+
+For general encodings, cache each nonzero rounded integer by a significand and its count of trailing zero bits. The significand needs \(O(\min\{B+1,h+1\})\) bits, since shifting left adds only trailing zeros and rounding right cannot increase the input length by more than one. Thus each scan can expand one entry at a time in \(\Ot(h)\) bit operations per entry. With short read-only inputs one can instead round on each scan and omit the cache.
+
+Each conversion takes \(\Ot(m(B+h))\) time. The tested bit lengths double, so they sum to \(O(\rho)\). The common output exponent is \(\beta-\alpha-2h\), of bit length \(O(B+\log(\rho+1))\). Including the input, cache and output, the totals are \(\Ot(mB+mn\rho)\) bit operations and \(\Ot(mB+n\rho)\) bits.\qedmark
+\subhead{A cyclic shift that gives false guesses}
+For the cyclic shift \(Pe_j=e_{j+1\bmod n}\) with zero-based indices, take \(C=P\), \(f=e_0\) and \(n\ge22\). Then \(z_j=(-R)^j/(1-(-R)^n)\). The first target is \(z_0\equiv1\pmod{R^{22}}\), so (5) returns \(1\) at \(t=1\). This is wrong. The first block subtracts \(e_0-Re_1\) and sends \(c\) to \(e_2\). The algorithm continues because the carry is nonzero. For \(n=64\) and \(R=8\), the first seven blocks have lengths \(2,2,2,2,2,4,2\) and all seven guesses are false. The eighth block, of length \(192\), clears the entire vector.
+\vfill
+{\small
+\key{[1]} J. A. Kelner. \href{https://arxiv.org/abs/2609.38101}{Solving Linear Systems in \(\Ot(mn\log(\kappa/\epsilon))\) Bit Operations}. 2026. See Theorem 2.3 and Sections 3--4.\par
+\key{[2]} Y. Liu, H.-A. Nguyen and J. Yang. \href{https://arxiv.org/abs/2507.02433}{Numerical Linear Algebra in Linear Space}. SODA 2026. See Algorithm 2 and Section 5.2.}
+\end{document}

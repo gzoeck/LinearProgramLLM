@@ -1,0 +1,526 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.95in,top=0.95in,bottom=0.95in,headheight=15pt,headsep=19pt,footskip=29pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,booktabs,enumitem,xcolor}
+\usepackage{newtxtext,newtxmath,microtype}
+\usepackage{fancyhdr,titlesec}
+\definecolor{ink}{HTML}{122C40}
+\definecolor{accent}{HTML}{006F68}
+\definecolor{grayblue}{HTML}{496275}
+\usepackage[colorlinks=true,urlcolor=accent,linkcolor=accent,citecolor=accent,pdftitle={High-accuracy rectangular linear programming}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{grayblue}Linear programming\quad /\quad Arithmetic complexity}
+\fancyhead[R]{\sffamily\small\color{accent}Research note}
+\fancyfoot[L]{\sffamily\small\color{grayblue}High-accuracy rectangular linear programming}
+\fancyfoot[R]{\sffamily\small\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\titleformat{\section}{\color{ink}\Large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\color{accent}\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{7pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist{noitemsep,topsep=3pt,leftmargin=1.5em}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\OT}{\widetilde O}
+\newcommand{\Diag}{\operatorname{diag}}
+\newcommand{\opt}{\mathrm{OPT}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\inn}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\MM}{\mathsf{MM}}
+\newcommand{\term}[1]{\textbf{\color{accent}#1}\enspace}
+\newcommand{\head}[1]{\textbf{\color{ink}#1}\enspace}
+\raggedbottom
+\newcommand{\Hub}{\mathcal H}
+\newcommand{\calE}{\mathcal E}
+\newcommand{\calR}{\mathcal R}
+\newcommand{\calD}{\mathcal D}
+\newcommand{\calL}{\mathcal L}
+\newcommand{\mcF}{\mathcal F}
+\newcommand{\mL}{\mathcal L}
+\newcommand{\card}[1]{\left|#1\right|}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\Poi}{\operatorname{Poi}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\diag}{\operatorname{diag}}
+\begin{document}
+{\color{ink}\bfseries\fontsize{24}{27}\selectfont High-accuracy rectangular\\[2pt]linear programming\par}
+\vspace{3pt}
+{\sffamily\color{grayblue}A proposed proof using a lifted centering equation and randomized mirror updates\par}
+\vspace{6pt}
+\term{Theorem.} Let $A\in\R^{d\times n}$ have full row rank, $1\le d<n$. Suppose the minimum of $c^\top x$ over $Ax=b,\ x\ge0$ is attained at some $x_{\rm opt}$ with $\|x_{\rm opt}\|_\infty\le R$. Given this bound and $0<\epsilon<1$, a randomized algorithm returns, with high probability,
+\[
+ x\ge0,\qquad \|Ax-b\|_1\le\epsilon,\qquad c^\top x\le c^\top x_{\rm opt}+\epsilon
+\]
+in real-arithmetic time
+\[
+ \boxed{\qquad \OT\big(nd+\MM(d)\big).\qquad}\tag{1}
+\]
+Here $\MM(d)$ denotes square multiplication time, with comparable inversion and factorization time. Thus the bound is $\OT(nd+d^\omega)$ with the usual convention that $\omega$ is an available multiplication exponent. If $\omega$ denotes the infimum, read the multiplication term as $d^{\omega+o(1)}$. The tilde absorbs logarithms of dimensions, magnitude bounds, inverse accuracy and inverse failure probability. Section~\ref{sec:init} gives exact equality in real arithmetic if a quantitative strict feasibility margin and a lower bound on the smallest singular value are available.
+
+\head{Model and scope.} We count real arithmetic operations, comparisons, standard random draws and elementary scalar functions at unit cost. This is a research argument for an arithmetic bound. It does not include a floating-point stability or bit complexity analysis.
+
+\head{Why the extra variables help.} Following the reflection approach of Jiang, Kyng and Z\"ocklein~\cite{jkz}, one long step is a nonlinear equation with a known bound on total movement. The usual reflection needs the inverse of a dense Gram matrix formed from all $n$ columns. We construct a sampled Gram matrix and introduce two variables. One represents the desired dual slack on sampled indices. The other is a redundant full copy of that slack. Its role is to cancel a mixed term in the energy identity on page~\pageref{sec:energy}. This makes the sampled system exact at the required zero.
+
+\head{Where the time is saved.} Each step has $\OT(n)$ elementary iterations. Most do no work or change very few coordinates. We never pay $d^2$ for every iteration. At a dyadic scale $s$, a list of large entries is requested with probability proportional to $s$. For $s>n/d$ the aggregate number of fresh random transform rows needed to find those entries is $\OT(d)$. We prepare all these rows in a single matrix multiplication of size $\OT(d)$ after fast transforms of the input.
+
+\head{Organization.} Sections 1--5 derive the equation and its energy bound. Sections 6--10 give the random updates, convergence proof and cost analysis. Sections 11--12 recover the feasible pair and reduce an arbitrary instance to the centered start. Section~\ref{sec:exact} gives exact primal--dual recovery under quantitative strict complementarity. The final page collects the high-accuracy algorithm and its cost.
+\newpage
+\section{A centering curve with logarithmic tails}
+Use $n,d$ for the working dimensions and let $\calL=\lceil\log_2(2n)\rceil$. Start with a strictly feasible pair $Ax=b$, $A^\top y+s=c$, $x,s>0$. Fix $\delta=1/100$ and maintain
+\[
+ w_i=x_i s_i/\mu\ge1,\qquad W=\sum_iw_i\le 2n,\qquad
+ \mu^+=(1-\delta)\mu .\tag{2}
+\]
+Set $m_i=\max\{1-2\delta,(1-\delta/2)/w_i\}$. Thus $0.98\le m_i\le0.995$. Write $r_i=x_i^*/x_i$, $t_i=s_i^*/s_i$ and $v_i=r_i-t_i$. Specify the curve for $v\ge0$ by $r=v+t$. Suppress $i$ and put $L=2^{\lceil\log_2(64n)\rceil}$, $\gamma=1/(64\log_2 L)$.
+\begin{itemize}
+\item For $0\le v\le2$, take $t(v)=(\sqrt{v^2+4m}-v)/2$, so $rt=m$.
+\item From $2$ to $L$, continue continuously with slope $-\gamma/2^j$ on each $[2^j,2^{j+1}]$. Thus $t$ decreases by $\gamma$ per doubling.
+\item For $v\ge L$, use $t(v)=t(L)L/v$. For $v<0$, interchange $r$ and $t$ at $-v$.
+\end{itemize}
+The curve is strictly decreasing as a relation between $r$ and $t$. On $[2,L]$ we have $0.38<t<0.42$, and $rt$ is increasing since $(rt)'=t+(v+2t)t'>0$. Beyond $L$, $rt\ge Lt(L)>m$. The symmetric assertions hold on the negative side.
+
+\subsection*{Existence and gap reduction}
+Write $t_i=\theta_i(r_i)$. Minimize the strictly convex separable function
+\[
+      \sum_i \left(c_i u_i-x_i s_i\int_1^{u_i/x_i}\theta_i(a)\,da\right)
+      \qquad\text{over }Au=b,\ u>0 .
+\]
+It diverges at the boundary. At infinity, dual feasibility makes the linear term equal to a constant plus $s^\top u$, which dominates the logarithmic growth of the integrals. The minimizer is unique and stationarity gives the desired dual slack $s_i^*=s_i\theta_i(r_i)$.
+
+Feasibility implies $\sum_iw_i(r_i-1)(t_i-1)=0$. A positive summand before weighting is at most $(1-\sqrt{m_i})^2\le4\delta^2$. When $|v_i|\ge2$, write $h=\max(r_i,t_i)$ and $l=\min(r_i,t_i)$. Then $h\ge2$, $l<0.42$, and $(h-1)(1-l)\ge h/4$. In particular
+\[
+ \sum_{|v_i|\ge2} w_i |v_i|\le16\delta^2 W,\qquad
+ \sum_i w_i |v_i|\le(2+16\delta^2)W .
+ \tag{3}
+\]
+This also proves $|v_i|<L$. The excess $hl-m_i$ is at most $2(h-1)(1-l)$. Consequently
+\[
+ \sum_i w_i r_i t_i
+ \le (1-2\delta+8\delta^2)W+\tfrac32\delta n,
+ \qquad w_i r_i t_i\ge1-\delta/2 .
+\]
+Even a perturbation of each $w_i r_i t_i$ by at most $\delta/16$ preserves both invariants at $\mu^+$. Hence $O(\log(n\mu_0/\epsilon'))$ steps suffice to attain gap $\epsilon'$ for $\epsilon'<n\mu_0$.
+\newpage
+\section{Scaled variables and a mirror metric}
+Set $B=A\diag(x_i/\sqrt{w_i})$. For the solver use the curve of Section 1 through $|v|=L$, continuing $t$ linearly with the last interior slope for $v>L$ and reflecting for $v<-L$. This extension needs no positivity away from the solution. Equation (3) ensures that the desired solution is unchanged. Write
+\[
+ z_i=\sqrt{w_i}v_i,\qquad p_i(z_i)=\sqrt{w_i}(r_i-1),\qquad
+ q_i(z_i)=\sqrt{w_i}(t_i-1).
+\]
+Thus $z=p-q$. Both $p$ and $q$ are 1-Lipschitz, $p$ is increasing and $q$ is decreasing. Denote the desired point by $a$, and use stars for $p^*=p(a)$ and $q^*=q(a)$. The primal and dual conditions become
+\[
+ Bp^*=0,\qquad q^*\in\im B^\top,\qquad
+ \|a\|_1+\|p^*\|_1+\|q^*\|_1=O(n). \tag{4}
+\]
+The last bound uses (3), $w_i\ge1$ and $W\le2n$. The pair in (4) is unique by the opposite strict monotonicities and orthogonality of the two spaces.
+
+\subsection*{Scalar estimates}
+Write $\rho_h(u)=\min\{u^2/h,|u|\}$, $h\ge1$, and $\Hub_h(u)=\sum_i\rho_{h_i}(u_i)$. For $h,c\ge1$ use a scalar mirror function $\psi_{h,c}$ with value and derivative zero at zero and curvature comparable to
+\[
+             \psi_{h,c}''(u)\asymp (h+|u|/c)^{-1}.
+\]
+For specificity round $h+|u|/c$ down to a power of two before reciprocating. This makes the gradient piecewise linear, with direct integration and inversion in logarithmic time on polynomial ranges. Define $D_\psi(a,z)=\psi(a)-\psi(z)-\psi'(z)(a-z)$, adding coordinates for separable functions. On polynomial ranges,
+\[
+ \frac{c_1|a-z|^2}{h+(|a|+|z|)/c}
+ \le D_{\psi_{h,c}}(a,z)
+ \le C_1\calL\,c^2\rho_h((a-z)/c). \tag{5}
+\]
+Indeed the lower bound uses the minimum curvature on the segment. For the upper bound use both the curvature bound $2/h$ and the integral of the curvature, $O(c\calL)$. Also $\rho_h(u+v)\le4(\rho_h(u)+\rho_h(v))$.
+
+Write $D_z$ for the divergence of $\sum_i\psi_{1,1}(z_i)$. At differentiability points,
+$p'_i(-q'_i)\gtrsim 1/(\calL(1+|z_i|))$. On the middle interval this follows from $m_i/(v_i^2+4m_i)$, and on each tail from the slope $\gamma/2^j$ and $w_i\ge1$. By Cauchy--Schwarz or the identity $p'_i-q'_i=1$ and concavity of $u(1-u)$, the product of the two average slopes dominates the average of the product. Integration gives
+\[
+ -\inn{p-p^*}{q-q^*}\ \gtrsim\ \calL^{-1}
+       \big(D_z(a,z)+D_z(z,a)\big). \tag{6}
+\]
+In particular $D_z(a,0)=O(n\calL)$ by (4)--(5).
+\newpage
+\section{One sample for two geometries}\label{sec:sampling}
+The accuracy is improved in phases. Each phase starts at $\bar z$ with $D_z(a,\bar z)\le R_0$, where $R_0\le Cn\calL$. Set
+\[
+              h_i=1+|\bar z_i|,\qquad \bar q=q(\bar z).
+\]
+Equation (5) gives $\|\bar z\|_1=O(n+R_0)$, by charging entries larger than $2(1+|a_i|)$ to the divergence. Define the subspace
+\[
+        V=\im B^\top+\operatorname{span}\{\bar q,h\}.
+\]
+We need a row selector $S:\R^n\to\R^m$, $m=\OT(d)$, with distinct selected indices $i_j$ and $(Su)_j=\sqrt{D_j}u_{i_j}$, $D_j\ge1$. The following comparisons hold simultaneously:
+\[
+ \begin{split}
+ \tfrac12\|u\|_2^2\le\|Su\|_2^2\le 4\|u\|_2^2,\qquad
+ \sum_jD_j\rho_{h_{i_j}}(u_{i_j})\le 4\Hub_h(u) \qquad (u\in V).
+ \end{split} \tag{7}
+\]
+In particular $\sum_jD_j h_{i_j}=O(n\calL)$ by taking $u=h$.
+
+\head{Construction.} We use the generalized linear model sparsification theorem of Jambulapati, Lee, Liu and Sidford~\cite[Theorem 1.1]{jlss}. For a matrix with $r$ columns and losses $f_i$ whose square roots are auto-Lipschitz and lower homogeneous with constant parameters, the theorem gives a constant-relative-error weighted subsample on any prescribed polynomial interval of total losses. The support size is $\OT(r)$ and the construction time is $\OT(\mathrm{nnz}+\MM(r)+n)$ for constant-time loss evaluation.
+
+Apply it to $[B^\top,\bar q,h]$ with losses
+\[
+                 f_i(t)=\rho_{h_i}(t)+n^{-20}t^2 .
+\]
+The square root is the Euclidean norm of $(\min\{|t|/\sqrt{h_i},\sqrt{|t|}\},n^{-10}|t|)$. Its first component is increasing and concave on the nonnegative axis, so both components satisfy $|g(x)-g(y)|\le g(x-y)$. The norm therefore has the same property and grows by at least $\sqrt{\lambda}$ on scaling by $\lambda\ge1$.
+
+Take relative error $1/8$ and the interval $[n^{-10},n^{60}]$, increasing the fixed constants for small $n$. For $\|u\|_\infty=1$, test $n^{30}u$. The quadratic term dominates entrywise only where the entry is large, but its \emph{sum} is at least $n^{40}$ whereas the unweighted Huber sum is at most $n^{31}$. For the lower quadratic bound one must also bound the weighted Huber sum. Testing the vector $h$ first gives $\sum_j D_j h_{i_j}\le 2\sum_i h_i$, hence this weighted sum at $n^{30}u$ is $O(n^{31}\calL)$. This proves the Euclidean bounds before rounding.
+
+For $1\le\|u\|_\infty\le n^4$ the added term is negligible relative to $\rho_{h_i}(u_i)$ entrywise. Smaller inputs scale quadratically up to norm one. For larger inputs, scale down to norm $n^4$. At that norm the $\ell_1$ and Huber sums differ by at most $\sum_i h_i$ or $\sum_jD_j h_{i_j}$, respectively, while the unweighted sum is $\Omega(n^4)$. Scaling back gives the upper Huber bound. Finally raise each positive weight below one to one, adding at most one unweighted sum to either upper bound. This proves (7). We request failure probability $n^{-k}$ for a sufficiently large constant $k$, incurring at most logarithmic overhead even for small $d$.
+\newpage
+\section{The lifted equation and its energy}\label{sec:energy}
+For this phase define
+\[
+ M=(BS^\top SB^\top)^{-1},\quad C=SB^\top M,\quad K=CB,\quad
+ \Pi=K S^\top,\quad Q=I_m-\Pi .
+\]
+Here $C$ has shape $m\times d$. We have $C^\top C=M$, $\Pi$ is the orthogonal projector onto $\im(SB^\top)$ and $\|K\|\le\sqrt2$ by (7). Form $M,C,\Pi$ and a factor $L_0^\top L_0=M$ in $\OT(\MM(d))$. Keep $K$ implicit.
+
+The scalar curve parameter has been absorbed into $z$, freeing the letter $v$. Use three variables $X=(z,l,v)$ in $\R^n\times\R^n\times\R^m$ with target $X_*=(a,q^*,Sq^*)$. Write
+\[
+ Y=K^\top v,\quad e=Y-q,\quad u=l-q,\quad g=Bp,\quad b_0=Kp=Cg.
+\]
+Since $K^\top S q^*=q^*$ and $QS q^*=0$, the following operator vanishes at the target. Take $\alpha=1/8$.
+\[
+ \boxed{\quad
+ \mcF(X)=\begin{pmatrix}
+ e+\alpha K^\top b_0\\
+ u+\alpha K^\top b_0\\
+ -b_0+K(e-u)+Qv
+ \end{pmatrix} .\quad} \tag{8}
+\]
+Define the residual energy $\calR=\|e\|^2+\|u\|^2+\|b_0\|^2+\|Qv\|^2$, and $\calE=\calR-\inn{p-p^*}{q-q^*}$. Norms without subscripts are Euclidean.
+
+\head{Cancellation.} Put $\Delta p=p-p^*$ and $\Delta q=q-q^*$. Using $z-a=\Delta p-\Delta q$, $l-q^*=u+\Delta q$ and $K^\top(v-Sq^*)=e+\Delta q$ gives
+\[
+\begin{aligned}
+ \inn{X-X_*}{\mcF(X)}
+ &= -\inn{\Delta p}{\Delta q}+\|e\|^2+\|u\|^2-\inn e u+\|Qv\|^2\\
+ &\hspace{1em}+\alpha\|b_0\|^2+\alpha\inn{Ku}{b_0}.
+\end{aligned} \tag{9}
+\]
+Indeed, $-\inn{v-Sq^*}{b_0}=-\inn{e+\Delta q}{\Delta p}$, and the two occurrences of $K^\top b_0$ pair with $\Delta p+u$. The latter is why the copy $l$ is present. Without it an uncontrolled term involving $\Delta q$ remains.
+
+By Young's inequality the last cross term has magnitude at most $\alpha\|b_0\|^2/2+\alpha\|u\|^2$. In particular
+\[
+       \inn{X-X_*}{\mcF(X)}\ge \calE/16,\qquad
+       \|\mcF(X)\|^2\le C_2\calR. \tag{10}
+\]
+Only the zero of the original centering equations can have $\calE=0$ by (6) and the projector identities. No approximation of the equation at its solution has been made.
+
+\head{Stored state.} Maintain $g=Bp$, $y=C^\top v$, $Qv$, $z,l,v,q$ explicitly. Changing one coordinate costs $\OT(d)$, including the additional structures described later. In particular $e=B^\top y-q$ and $u=l-q$ have point access in $O(d)$.
+\newpage
+\section{The phase potential}
+For a sufficiently small $\theta=c_3\calL^{-8}$ use
+\[
+ \Psi(X)=\sum_i\psi_{1,1}(z_i)+
+ \theta\sum_i\psi_{h_i,1}(l_i)+
+ \theta\sum_{j=1}^m\psi_{h_{i_j},\sqrt{D_j}}(v_j).
+\]
+Write $\calD=D_\Psi(X_*,X)$. Initialize $X=(\bar z,\bar q,S\bar q)$, using the fresh $S$ for the phase. We claim, on polynomial ranges,
+\[
+ \calD_{\rm init}\le2R_0,\qquad
+ \calD\le C_4\calL\,(\calE+\theta R_0). \tag{11}
+\]
+
+\head{Why restarting the mirror geometry works.} The interval bound in (5) gives
+$\Hub_h(\bar z-a)\lesssim D_z(a,\bar z)$ since $h_i=1+|\bar z_i|$. By Lipschitz continuity the same upper bound holds for $\Hub_h(\bar q-q^*)$. The difference $\bar q-q^*$ belongs to $V$, so (7) and the upper bound in (5) give the first assertion of (11).
+
+For an arbitrary $z$ we have
+\[
+   \Hub_h(q-q^*)\le\Hub_h(z-a)\lesssim D_z(a,z)+R_0 .
+\]
+For each coordinate, if $|a_i|\le2h_i$ use (5) directly. Otherwise, either $|z_i-a_i|\ge |a_i|/2$, when the same lower bound controls a constant times $|z_i-a_i|$, or $D_{z,i}(a_i,\bar z_i)\gtrsim|a_i|$. This proves the displayed inequality. Therefore
+\[
+ \Hub_h(l-q^*)+\Hub_h(Y-q^*)\lesssim \calR+D_z(a,z)+R_0
+\]
+by the quasi-triangle inequality and $\rho_h(t)\le t^2$. Since $\Pi v=S Y$ and $Y-q^*\in V$, (7) yields
+\[
+ \sum_jD_j\rho_{h_{i_j}}\big((v_j-(S q^*)_j)/\sqrt{D_j}\big)
+ \lesssim\|Qv\|^2+\Hub_h(Y-q^*) .
+\]
+Use (5) on both auxiliary blocks and (6) on the first block. This proves (11), since $\theta\calL\le1$.
+
+\head{Rates and a stopping bound.} For each coordinate of $X$, let $(h',c')$ be its mirror parameters and let $\lambda_j$ be $h'+|X_j|/c'$ rounded up to a power of two. Throughout a phase with $\calD\le B_{\max}=C_5n\calL^5$,
+\[
+                 \|X\|_1+\sum_j\lambda_j+\|\mcF(X)\|_\infty=\OT(n). \tag{12}
+\]
+Indeed, $\sum_j c'h'=\OT(n)$ by (7), and $\|X_*\|_1=O(n)$ by (4) and the following consequence of (7). Apply the Huber inequality to $tq^*$, divide by $t$ and let $t\to\infty$ to get $\|Sq^*\|_1\le\sum_jD_j|q^*_{i_j}|\le4\|q^*\|_1$, using $D_j\ge1$. Once $|X_j|>2(|X_{*,j}|+c'h')$, (5) charges $\Omega(\theta |X_j|)$ to $\calD$. The operator norm bounds and the Lipschitz scalar maps give the last term. These facts also justify the polynomial ranges used above. The lower bound in (5) itself holds globally.
+
+The stopping rule is for analysis only. We will cap observable work and rates, and bound the chance that the unobserved potential ever crosses $B_{\max}$.
+\newpage
+\section{Dyadic mirror updates}\label{sec:batch}
+Fix a power of two $S_{\max}=\OT(n)$ exceeding four times the bounds on individual rates and entries of $\mcF$ in (12). Put $\Lambda=4S_{\max}$. For example, a sufficiently large constant times $n\calL^{16}$ rounded up suffices. Our scales are powers of two $1\le s\le S_{\max}$.
+
+\head{Lists.} At a given state let $H_s$ be a random set of coordinates of $\mcF$ satisfying
+\[
+       \{j:|\mcF_j|\ge 2s\}\ \subseteq\ H_s\ \subseteq\
+             \{j:|\mcF_j|\ge s/2\}.
+\]
+Write $A_s=H_s\cup\{j:\lambda_j\ge s\}$. At twice the top scale take the empty set. For now use ideal lists with these properties. The implementation couples to them up to a negligible failure probability. Two calls at the same scale and state must have the same marginal law, regardless of which adjacent difference requested them.
+
+\head{One iteration.} Choose a scale $s$ with probability $s/\Lambda$, doing nothing with the remaining probability. Draw $A_s,A_{2s}$ at the unchanged state. Put $\sigma=\ind_{A_s}-\ind_{A_{2s}}$, $J=\supp\sigma$. For $j\in J$, necessarily $\lambda_j\le s$ and $|\mcF_j|\le4s$. Generate a fresh estimate $f_J$ of $\mcF_J$ satisfying, conditionally on this choice,
+\[
+   |f_j|\le 8s,\qquad
+   \|\E f_J-\mcF_J\|\le n^{-150},\qquad
+   \E\|f_J\|^2\le C_6\calR. \tag{13}
+\]
+Simultaneously change the selected coordinates by
+\[
+       \nabla_j\Psi(X^+)=\nabla_j\Psi(X)-(\beta/s)\sigma_j f_j ,
+       \qquad \beta=c_7\theta/\calL^2. \tag{14}
+\]
+Only the two lists at the chosen scale pair are computed. They need not be nested.
+
+\head{Expected progress.} Write $g_j=(\beta/s)\sigma_j f_j$. Its magnitude is at most $8\beta$. Moving by half of $c'h'+|X_j|$ in either direction costs $\Omega(\theta c')$ in mirror gradient, so the whole segment in (14) has curvature $\gtrsim\theta/s$. The change in divergence is
+\[
+    -\inn{g}{X-X_*}+D_\Psi(X,X^+)
+       \le -\inn{g}{X-X_*}+O(s/\theta)\|g\|^2 .
+\]
+Since $A_1$ contains all coordinates, the equal marginal laws give $\sum_s\E[\ind_{A_s}-\ind_{A_{2s}}]=\one$. Conditioning first on the lists in (13), with $g=0$ for a null iteration, gives
+\[
+ \Big\|\E[g\mid X]-\frac{\beta}{\Lambda}\mcF(X)\Big\|
+ \le O(\calL)\frac{\beta n^{-150}}{\Lambda},\qquad
+ \E[D_\Psi(X,X^+)\mid X]\lesssim
+ \sum_s\frac{s}{\Lambda}\frac{s}{\theta}\frac{\beta^2}{s^2}\calR
+ \lesssim\frac{\beta^2\calL}{\Lambda\theta}\calR .
+\]
+The signs in (14) matter here. Taking the unsigned difference of two nonnested lists would spoil the first estimate. By (10), taking $c_7$ small gives
+\[
+ \E[\calD^+\mid X]\le \calD-\frac{\beta}{32\Lambda}\calE+n^{-120}/\Lambda. \tag{15}
+\]
+This uses (12) to absorb the negligible bias in (13). The estimate and the lists are constructed in Sections 7--9.
+\newpage
+\section{Sampling squares of implicit vectors}\label{sec:poisson}
+We describe a primitive used throughout the implementation. This is a Poisson version of the residual tree sampler in~\cite[Appendix A]{jkz}. The input vector has the form $r=J_0 b+u_0$, with $J_0$ fixed throughout the phase, at most $\OT(n)$ rows and $\OT(d)$ columns. The offset $u_0$ has point changes. For a query $(b,t)$ it returns the nonzero counts from independent $\Poi(t r_i^2)$ variables. Its costs are
+\[
+ \OT(nd)\text{ to prepare},\qquad \OT(1)\text{ per offset change},\qquad
+ \OT\big(d(1+t\|r\|^2)\big)\text{ in expectation per query}.
+\]
+A constant or logarithmic number of instances is allowed. The special case of an explicit vector with changing coordinates uses a sum tree.
+
+\head{Implementation.} On a balanced binary tree of row sets $I$, store $R_I(J_0)_{I,:}$ and $R_I(u_0)_I$, for Gaussian norm sketches $R_I$ with $\OT(1)$ rows. Construct the sketches directly, visiting each row on one path up the tree. Use enough rows for relative error $\zeta=1/(20\,\text{depth})$ and any prescribed inverse-polynomial failure probability on polynomially many fixed queries and nodes. Each node estimate $\widetilde E_I$ of $\|r_I\|^2$ costs $\OT(d)$. Draw $\Poi(4t\widetilde E_{\rm root})$ proposals. Walk each down the tree proportionally to estimated child energies. On accurate sketches the leaf probability $\pi_i$ is at least
+\[
+    \left(\frac{1-\zeta}{1+\zeta}\right)^{\rm depth}
+       r_i^2/\|r\|^2\ge \tfrac12 r_i^2/\|r\|^2 .
+\]
+Thin each proposal with probability $r_i^2/(4\widetilde E_{\rm root}\pi_i)$ by evaluating its exact entry. A zero root returns no events. Abort on invalid probabilities. Poisson splitting and thinning prove the law. Counts can be generated in time linear in one plus their realized size by exponential interarrival times.
+
+\head{Adaptive queries.} Analyze a conceptual process which uses exact Poisson counts independently of the Gaussian trees. Conditional on this process, a union bound gives accuracy for all its queries and nodes. On accurate prefixes, for every fixed internal tree, the accepted counts have the exact requested joint law. Couple those counts with the conceptual process until the first inaccurate query. No rejected proposal, estimate or timing affects the update. A work cap is handled by stopping this coupling, never by treating a fast execution as a fresh unbiased sample. We may impose an arbitrarily large polynomial bound on calls, since the final work cap is polynomial. On prefixes with accurate estimates the expected proposal count is at most $5t\|r\|^2$.
+
+\head{Instances used here.} Use $J_0=B^\top,C,L_0$ with the relevant offsets $-q,l-q,-l$, or zero, and sum trees for explicit vectors. These permit access to $e,u,b_0,Qv,Y-l,L_0 g$ and to the first two blocks of (8) when $Mg$ is computed explicitly. In particular independent counts for the four parts of $\calR$ give a single $\Poi(t\calR)$ variate without forming the vectors.
+\newpage
+\section{A bounded estimate on any requested list}\label{sec:estimate}
+We first give a useful matrix-vector primitive. For a row list $J$ consider $(T_0 r)_J$, with $\|T_0\|=O(1)$. We will use only
+\[
+      (T_0,r)=(B^\top L_0^\top,L_0g),\qquad (C B,Y-l).
+\]
+The first product is $K^\top b_0$, the second $K(e-u)$. Both matrices have norm at most $\sqrt2$ and both input squared norms are $O(\calR)$. For $J$ and scale $s$ we construct an unbiased estimate with total variance $O(\|r\|^2)$ and coordinatewise error at most $s/8$ with very high probability, in expected time
+\[
+                 \OT\big(d(1+|J|+\|r\|^2/s^2)\big). \tag{16}
+\]
+
+\head{Random column weights.} Let $a_i=(T_0)_{J,i}$. Use $O(\log n)$ Gaussian test rows on the $J$ coordinates to generate weights $h'_i$ equal to the sums of squares of the normalized test responses. Thus, except with arbitrarily small inverse-polynomial probability,
+\[
+              \tfrac12\|a_i\|^2\le h'_i\le2\|a_i\|^2
+                 \quad\text{for all }i .
+\]
+The responses are not formed in full. For the first matrix, a test vector $r'$ gives $L_0(B_J r')$, where $B_J$ denotes the columns in the list. For the second it gives $B^\top(C_{J,:}^\top r')$. Computing the inner vector costs $O(d|J|)$ per test, so the primitive of Section~\ref{sec:poisson} applies to each response. Their summed intensities implement $h'$.
+
+\head{Sampling.} Let $L_1$ be a sufficiently large multiple of $\log(2n)$. Draw independent $N_i\sim\Poi(\tau_i)$ with
+\[
+       \tau_i=L_1(h'_i+r_i^2/s^2),\qquad
+       Z=\sum_{i:N_i>0} a_i r_i N_i/\tau_i .
+\]
+Superpose the count vectors for the tests and $r$. Only for sampled entries compute the exact intensities, using point queries. Assemble $Z$ by applying the matrix to the sparse vector of reweighted entries. For the first product multiply first by $L_0^\top$ and then by $B_J^\top$. For the second multiply first by $B$ and then by $C_{J,:}$. Their cost is $\OT(d)$ per event and list entry. Since $\sum_i\|a_i\|^2=O(|J|)$, this proves (16).
+
+On good tests $\E Z=(T_0r)_J$ and the total variance is $\sum_i\|a_i\|^2r_i^2/\tau_i\le2\|r\|^2/L_1$. Each entry has variance $O(s^2/L_1)$ by the row norm bound, and each Poisson jump in that entry has magnitude $O(s/L_1)$ by the arithmetic-geometric mean inequality. The exponential moment formula $\E e^{t(N-\tau)}=\exp(\tau(e^t-1-t))$ gives the claimed tail by Bernstein's bound. Zero intensities can be omitted. For analysis only, replace failed Gaussian tests by exact column weights, coupling until the first failure.
+\newpage
+\section{Finding the large entries}\label{sec:lists}
+\head{Finishing (13).} For a requested list of coordinates of (8), apply Section~\ref{sec:estimate} on the corresponding row lists. The other terms $e,u,-b_0,Qv$ are available in $O(d)$ or less per selected entry. Use fresh random tests and counts after choosing the list. Clip each final entry to $[-8s,8s]$. On the ideal lists $|\mcF_j|\le4s$ for all queried entries, so clipping never increases the error. It creates at most $n^{-150}$ bias in norm by Cauchy--Schwarz, using the second moment, the polynomial bound (12), and a sufficiently small inverse-polynomial tail probability. This proves (13) in the cost (16) with $\calR$ replacing $\|r\|^2$. The auxiliary Gaussian tests used for an update are independent of those used for detection.
+
+\head{Low scales $s\le n/d$.} Pay $O(d^2)$ to form $Mg$. The first two blocks of (8) are now accessible to the sampler of Section~\ref{sec:poisson} as a product through $B^\top$ plus a changing offset. Sample their squared entries with multiplier $C_8\calL/s^2$ and retain the sampled indices with exact magnitude at least $s$. Every entry of magnitude at least $2s$ is found except with negligible probability. Specifically the two inputs are $y+\alpha Mg$ and $\alpha Mg$, with offsets $-q$ and $l-q$. For the third block, evaluate $Cg$ and use Section~\ref{sec:estimate} on all $m$ output coordinates of $K(Y-l)$, with error tolerance $s/8$. Keep the entries of estimated magnitude at least $s$. Total expected work is
+\[
+                 \OT(d^2+d\calR/s^2).
+\]
+At every scale, obtain the rate list by iterating through the dyadic buckets of $\lambda_j$ starting at $s$. The bucket data are maintained by point changes.
+
+\head{High scales $s>n/d$.} Here we cannot pay $d^2$ per request. First draw
+\[
+             N_s\sim\Poi(C_9\calL\,\calR/s^2)
+\]
+using Section~\ref{sec:poisson}. If $N_s=0$, return $H_s=\varnothing$. Otherwise use $\OT(N_s)$ fresh probes to obtain simultaneous additive error $s/4$ on the three blocks of $\mcF$ and retain estimated magnitudes at least $s$. More precisely, if $\calR/s^2$ is bounded below by a sufficiently small absolute constant, Poisson concentration guarantees $N_s\ge c C_9\calL\,\calR/s^2$ except with negligible probability. If the ratio is smaller, (10) gives $\|\mcF\|_\infty<s/2$. In that case the empty list is valid and, when $N_s>0$, a polylogarithmic number of probes per count suffices.
+
+The high-scale cost conditional on the state, excluding enumeration of the rate list, is
+\[
+     \OT\big(d(1+\calR/s^2)+n\min(1,\calR/s^2)\big) \tag{17}
+\]
+in expectation. The $n$ term pays for a fast transform and a scan only on a nonempty count. The construction and the independence required for (17) are given on the next page.
+\newpage
+\subsection*{Fresh probes for the high scales}
+Use normalized Walsh--Hadamard transforms, padding with zeros to powers of two. Write $H$ for the transform of padded size $N<2n$, multiplied on the right by independent random signs. Use a separate transform $H_m$ of padded size $<2m$ on the sampled coordinates. Throughout we suppress zero padding.
+
+\head{Probing an output.} Given $x$, a uniform transform row $j$ gives the unbiased estimate $N H_{ji}(Hx)_j$ for entry $x_i$. Its second moment is $\|x\|^2$. Average independent samples in groups and take coordinatewise medians. By Chebyshev and a binomial tail bound, $O(\log n)$ groups of $O(1+\calR/s^2)$ samples give error at most $s/8$ simultaneously whenever $\|x\|^2=O(\calR)$. For $N_s>0$ take $C_{11}\calL$ groups of $\lceil C_{11}\calL N_s\rceil$ samples per group for each estimator, for a sufficiently large $C_{11}$. The count bound on the preceding page makes this sufficient without knowing $\calR$. This holds for every fixed orthogonal signed transform of this type. Reconstruct a whole group by one inverse transform on its sparse counts times the observed entries, in $\OT(n+\text{group size})$ time.
+
+Use this for the first two blocks and the term $-Cg+Qv$ in the third. At a requested transform row their entries are read from
+\[
+       HB^\top y-Hq+\alpha HB^\top M g,\qquad
+       Hl-Hq+\alpha HB^\top M g,\qquad
+       -H_m Cg+H_m Qv .
+\]
+All three vectors have squared norm $O(\calR)$. The time is $\OT(d)$ per row using the preparation below.
+
+\head{Probing an input.} The remaining term in the third block is $K r$ with $r=Y-l$. For a uniform row $j$ use the vector
+\[
+                 N(KH^\top)_{:,j}(Hr)_j .
+\]
+Its mean is $Kr$. Before using the signs, $K$ is fixed. A Rademacher tail bound and a union bound give $\max_{ij}|(KH^\top)_{ij}|\le O(\sqrt{\calL/N})$ with high probability because the row norms of $K$ are bounded. On this event the second moment of each output entry is $O(\calL\|r\|^2)=O(\calL\calR)$ for \emph{every} $r$. The factor $\calL$ in the group size covers this extra variance. The estimate costs $\OT(d)$ per probe, using $(Hr)_j=(HB^\top)_{j,:}y-(Hl)_j$.
+
+\head{Preparing a stream.} Predraw a stream of $\OT(d)$ independent uniform row indices with replacement for each kind of probe for the entire phase. Form $HB^\top$ by fast transforms. For the selected rows, form $HB^\top M$ and $HB^\top C^\top$ by blocking into $\OT(d)$-size square products. The transpose of the latter supplies exactly the needed columns of $KH^\top$. Form $H_m C,H_m Q$ by fast transforms. Maintain the selected entries of $Hq,Hl,H_m Qv$ in $\OT(d)$ per coordinate change. The setup costs $\OT(nd+\MM(d))$. Only consumed indices affect the iterates or future requests. Conditional on the signs and revealed history, the next unused indices remain fresh even for an adaptive state. Section~\ref{sec:time} bounds the probability of exhausting the streams.
+\newpage
+\section{Convergence and amortized cost}\label{sec:time}
+Let one phase have $N_0=\lceil C_{10}\Lambda\calL^2/\beta\rceil=\OT(n)$ iterations. First analyze ideal lists and counts with unlimited probes. When a detector fails its stated inclusion guarantee, replace its list in this analysis by the exact threshold list. The corrected law still depends only on the state, scale and fixed setup. Thus adjacent scales telescope in expectation. Each replacement is needed with at most an arbitrarily small inverse-polynomial probability, conditionally on the state. The tree coupling of Section~\ref{sec:poisson} applies to this process. Draws of counts, probes, and test vectors for each new call are fresh.
+
+\head{A stopped calculation.} Stop the analysis at the first $\calD>B_{\max}$. All estimates hold up to and including the update causing an exit. The update changes each selected coordinate by at most half its local length $c'h'+|X_j|$, so the point immediately after it is still polynomially bounded. Summing (15) up to this stopping time gives
+\[
+ \Pr(\mathrm{exit})\le (2R_0+N_0 n^{-120}/\Lambda)/B_{\max},\qquad
+       \sum_{k<N_0}\E[\ind_{\rm alive}\calR_k]/\Lambda=\OT(n). \tag{18}
+\]
+For convergence, assign potential zero on exit. On surviving prefixes (11) and (15) give a contraction factor $1-\kappa$ with $\kappa=\beta/(32C_4\calL\Lambda)$, plus additive error $\kappa C_4\calL\theta R_0+n^{-120}/\Lambda$. Thus
+\[
+ \E[\ind_{\rm alive}\calD_{\rm end}]
+ \le 2R_0 e^{-\kappa N_0}+C_4\calL\theta R_0+n^{-120}/(\kappa\Lambda).
+\]
+For $R_0\ge n^{-60}$ this is $O(R_0/\calL^6)$, with constants made small by choosing $c_3$ small and $C_{10}$ large. Markov's inequality gives $D_z(a,z_{\rm end})\le R_0/2$ except with probability $O(\calL^{-6})$ plus exits. Starting at zero, halve the budget for $O(\calL)$ phases, constructing a new sample each time. This gives $\|z-a\|\le n^{-25}$ by (5) and (12) with constant success probability. Fixed finite small dimensions can be handled by increasing constants or direct solution.
+
+\head{Work.} In any list request $|H_s|\le O(\calR/s^2)$ on the ideal process. Each list is requested with probability $O(s/\Lambda)$ per iteration. At a fixed live state the expected total number of entries enumerated is bounded by
+\[
+ \frac{O(1)}{\Lambda}\sum_s s\left(\card{\{j:\lambda_j\ge s\}}+\calR/s^2\right)
+ \lesssim \frac{1}{\Lambda}\left(\sum_j\lambda_j+\calR\right),
+\]
+since $\sum_{s\le\lambda_j}s\le2\lambda_j$ and $\sum_s1/s\le2$. Equations (12) and (18) sum this to $\OT(n)$ over the phase. The $\calR/s^2$ terms in (16)--(17) obey the same summation. This gives $\OT(nd)$ for selected entries, estimates and maintenance. The low-scale $d^2$ cost contributes $\OT(d^2\sum_{s\le n/d}s)=\OT(nd)$ since $N_0/\Lambda$ is polylogarithmic. On high scales the total expected count is
+\[
+ \OT\left(\sum_k\frac{\E[\ind_{\rm alive}\calR_k]}{\Lambda}
+          \sum_{s>n/d}\frac1s\right)=\OT(d).
+\]
+This pays for the probes and all scans in (17). These estimates concern prefixes before exit. Work limits, rate overflow and stream exhaustion simply abort the trial. By Markov's inequality, polylogarithmic slack gives failure probability $O(\calL^{-3})$ per phase from these limits, in addition to exits and the coupling failures. The resulting work cap is $\OT(nd+\MM(d))$ per phase, with stream length $\OT(d)$.
+\newpage
+\section{Recovering an exactly feasible pair}
+After the phases one can afford a full projection to high accuracy. In this section $S$ and $M$ may be taken from the last good phase. Let $G=BB^\top$, $P=B^\top G^{-1}B$ and $f=p(z)+q(z)$. At $z=a$ we have $q^*=P f(a)$ and $p^*=(I-P) f(a)$. The map $f$ is 1-Lipschitz since $p'-q'=1$ and the derivatives have opposite signs.
+
+Solve $G y_*=Bf$ by preconditioned Richardson iteration from zero to $\|y-y_*\|_G\le n^{-25}$. Equation (7) places the eigenvalues of $G^{1/2}MG^{1/2}$ in $[1/4,2]$. A step size $1/2$ therefore suffices. Each round uses $B,B^\top$ and $M$ once and the initial error is at most $\|f\|=n^{O(1)}$, so the cost is $\OT(nd)$. Set
+\[
+ q'=B^\top y,\qquad
+ p'=(I-L_B B)(f-q'),\qquad L_B=S^\top S B^\top M .
+\]
+This satisfies $Bp'=0$ exactly. Moreover $\|L_B B\|\le2\max_j D_j=\OT(n)$ by (7), since $L_B B=S^\top S K^\top K$. One can apply $L_B$ using only sampled rows and the small inverse. In particular $\|q'-q^*\|\le2n^{-25}$ and $\|p'-p^*\|=\OT(n^{-24})$.
+
+Use
+\[
+     x_i^+=x_i(1+p_i'/\sqrt{w_i}),\qquad
+     s_i^+=s_i(1+q_i'/\sqrt{w_i}).
+\]
+Primal feasibility is preserved. Dual feasibility follows by subtracting $\mu y$ from the old LP dual variable. Both exact ratios exceed $0.38$ by Section 1 and are $O(n)$. The recovery error changes each normalized product by less than $\delta/16$ for sufficiently large $n$. Thus the new pair satisfies positivity and both invariants at $\mu^+=(1-\delta)\mu$.
+
+\head{Verification and probability.} Explicitly check feasibility, positivity and both new invariants. A failed check, a singular sampled matrix, or exceeding a stated work or storage limit causes a restart of this outer step from its unchanged input. All tests are in $\OT(nd)$ time. The estimates in Section~\ref{sec:time}, the sample guarantee and the transform bounds give a uniform positive probability of success in a capped trial. Choosing the constant factors so the sum of phase failure probabilities is below $1/2$ suffices. No unknown energy or target enters an algorithmic test. A logarithmic number of independent trials per step achieves the desired overall failure probability. Alternatively repeat until verification succeeds for the expected-time bound.
+
+\head{Summary of the dimension dependence.} Each outer step requires only polylogarithmically many sampled Gram factorizations, full passes over $B$, and sets of $\OT(d)$ prepared probes. The number of mirror iterations is $\OT(n)$, and their aggregate work is $\OT(nd)$. A single coordinate can move a factor of order $n$ in the target equation without changing any of these bounds.
+\newpage
+\section{From an arbitrary feasible instance to a centered start}\label{sec:init}
+For completeness, the following auxiliary program is the standard initialization used in~\cite[Appendix B]{jkz}, with an explicit scale choice. Return to the original dimensions $d,n$, increase $R$ to at least one, and take $C=\max(1,\|c\|_\infty)$ in this section. Write $a_0=b/R-A\one$, choose $0<\rho\le1/100$, and use the program
+\[
+ \min\ \rho c^\top u/C+v\quad\text{subject to}\quad
+ Au+a_0 v=b/R,\quad\one^\top u+z=n+1,\quad u,z,v\ge0.
+\]
+All primal variables equal to one and dual variables $(0,-1)$ give slacks $(\one+\rho c/C,1,1)$. With $\mu_0=0.9$ the initial inequalities hold. The augmented matrix has full row rank because of the column of $z$. The increase in dimension is one row and two columns.
+
+At gap at most $\rho^2$, compare with $u=x_{\rm opt}/R$, $v=0$, and the corresponding nonnegative $z$. For $\hat x=Ru$ we obtain
+\[
+    c^\top\hat x\le \opt+\rho RC,\qquad
+    v\le \rho(2n+1)+\rho^2\le4n\rho,\qquad
+    \|A\hat x-b\|_1\le 4n\rho R\|a_0\|_1 .
+\]
+For the middle inequality use $\|u\|_1\le n+1$ and $|c^\top x_{\rm opt}|\le nRC$. Taking $\rho=\min\{1/100,\epsilon/(1+RC+4nR\|a_0\|_1)\}$ suffices. The gap takes $O(\log(n/\rho))$ outer steps to reach the stopping threshold. This proves the stated arithmetic bound. If a two-sided cost bound is desired and $\|y_{\rm opt}\|_\infty\le Y$ for some optimal dual vector, use tolerance $\epsilon/(1+Y)$. Indeed $c^\top\hat x\ge y_{\rm opt}^\top A\hat x\ge\opt-Y\|A\hat x-b\|_1$.
+
+
+\subsection*{Optional exact equality under a quantitative interior promise}
+Suppose $\sigma_{\min}(A)\ge 1/K_A$, and a feasible point $x^{\rm int}\in[r,R]^n$ exists for a known $r>0$. One need not know this point. Put
+\[
+ \lambda=\min\{1/2,\,\epsilon/(8nRC)\},\qquad h_0=\lambda r,\qquad
+ \epsilon_0=\min\{\epsilon/4,\, h_0/(16nK_A),\,\epsilon/(32n^2 C K_A)\}.
+\]
+Apply the initialization above to the shifted problem $Az=b-h_0 A\one$, $z\ge0$ at tolerance $\epsilon_0$. The comparator is $(1-\lambda)x_{\rm opt}+\lambda x^{\rm int}-h_0\one$. It lies in $[0,R]^n$, and the initialization proof works with any such feasible comparator in place of the optimum. Thus $\bar x=\hat z+h_0\one$ has margin at least $h_0$ and objective at most $\opt+2\lambda nRC+\epsilon_0$.
+
+Use the sampled right inverse $L_A$ of Section~11, now constructed for $A$ by taking $h=\one$ and $\bar q=0$ in Section~3. Its norm satisfies $\|L_A\|\le\|L_A A\|\,\|A^\dagger\|\le8nK_A$. Replace $\bar x$ by $\bar x+L_A(b-A\bar x)$. This changes each entry by at most $h_0/2$, changes the cost by at most $\epsilon/4$, and gives $Ax=b$ exactly. Polynomial bounds on $K_A,1/r,R,C$ cost only logarithms. Check equality and that the correction has infinity norm at most $\min\{h_0/2,\epsilon/(4nC)\}$. Retry the final sample on failure.
+\newpage
+\section{Exact recovery with quantitative strict complementarity}\label{sec:exact}
+This corollary offers a different interpretation of polynomial conditioning. It allows the original feasible set to lie in a coordinate face. Let $N=n+2$. Suppose there is a primal--dual optimum $(x^\circ,y^\circ,s^\circ)$ with $x_i^\circ s_i^\circ=0$ and $x_i^\circ+s_i^\circ>0$ for every $i$. Write $J=\supp x^\circ$. Suppose $R\ge\max(1,\|x^\circ\|_\infty)$ and we have an upper bound $H$ on
+\[
+ N,\ R,\ C,\ \|A\|,\ \|a_0\|,\ \|y^\circ\|,\ \|A_J^\dagger\|,
+       \quad\max_i 1/(x_i^\circ+s_i^\circ).
+\]
+Here $A_J$ uses the columns in $J$ and $\dagger$ denotes the Moore--Penrose inverse. Neither $J$ nor the optimum is supplied. The cost of recovering an exact optimal pair depends only logarithmically on $H$.
+
+\head{Identifying the support.} In Section~\ref{sec:init} choose $\rho=1/(100H^2)$ and set $\eta=1/(100H^4)$. The auxiliary optimum has $u^\circ=x^\circ/R$, $z^\circ\ge1$, $v^\circ=0$. Its dual $(\rho y^\circ/C,0)$ has slacks $(\rho s^\circ/C,0,1-\rho a_0^\top y^\circ/C)$, the last at least $1/2$. Every positive entry in this complementary pair of primal variables and dual slacks is at least $\eta$.
+
+Run the verified steps until $\mu\le\eta^4$. Write $(y',\nu)$ for the current auxiliary dual and $s'$ for its slacks. Each cross gap, pairing the current primal with the optimal dual or conversely, is at most $2N\mu$ by weak duality. Each current coordinate product is at least $\mu$. Thus
+\[
+ \begin{aligned}
+ i\in J &: \quad s'_i\le2N\mu/\eta,\quad u_i\ge\eta/(2N),\\
+ i\notin J &: \quad u_i\le2N\mu/\eta,\quad s'_i\ge\eta/(2N).
+ \end{aligned}
+\]
+Also $v\le4N\mu$ and $|\nu|=s'_z\le2N\mu$. Thresholding $u$ at $\eta/(4N)$ recovers $J$.
+
+\head{Two corrections.} Sample $A_J$ as in Section 3 with $h=\one,\ \bar q=0$, using the original $n$ in the bounds, or padding with zero columns. Put
+\[
+ G_J=A_JS^\top S A_J^\top,\qquad L_J=S^\top S A_J^\top G_J^\dagger .
+\]
+Then $A_J L_J$ is the orthogonal projector onto $\im A_J$. As in Section 11, (7) restricted to this image gives $\|L_J A_J\|\le8n$, so $\|L_J\|\le8nH$ since $L_J=L_J A_J A_J^\dagger$. For $J=\varnothing$ use the zero map. Set
+\[
+ u_J^+=u_J+L_J(b/R-A_Ju_J),\qquad
+ y^+=y'+L_J^\top(\rho c_J/C-A_J^\top y').
+\]
+Both residuals lie in the requisite images by optimality of the reference pair. They equal $a_0v+A_{J^c}u_{J^c}$ and $s'_J+\nu\one$, respectively, each of norm at most $6H^3\mu/\eta$. Thus the two corrections have norm at most $48H^5\mu/\eta$. Since $48H^6\mu/\eta+2H\mu<\eta/(4N)$, the corrected $u_J^+$ is positive and the dual slacks off $J$ stay positive. Set $x_J=Ru_J^+$, $x_{J^c}=0$ and $y=Cy^+/\rho$. Feasibility and complementarity hold exactly and can be verified directly.
+
+\head{Cost.} For a positive semidefinite $d$-square matrix, find a maximal invertible principal block recursively on the first half, then on its Schur complement in the second half. Skipped columns in the first half are dependent by the Gram representation. The selected columns $U$ give the image projector $P=U(U^\top U)^{-1}U^\top$. Thus $G_J^\dagger=(G_J+I-P)^{-1}P$ costs $\OT(\MM(d))$ including the recursion. Retry on failed verification. The total bound remains (1).
+\newpage
+\section{Algorithm and cost summary}
+\begin{enumerate}[leftmargin=1.65em,itemsep=4pt]
+ \item Apply the shift in Section~\ref{sec:init} if exact equality under its quantitative promise is desired. Form the auxiliary instance and start at the explicit strictly feasible pair.
+ \item For each outer step, fix the ratios of Section 1 and the scaled matrix $B$. Set $\bar z=0$ and start with the deterministic divergence budget of Section 2.
+ \item For each phase, construct $S,C,M,Q$ from Sections 3--4. Prepare the trees, transforms and probe streams. Start the lifted variables at $(\bar z,\bar q,S\bar q)$.
+ \item For $N_0$ iterations choose a scale or do nothing as in Section 6. Find the two lists at adjacent scales using Section 9. Estimate $\mcF$ only on the signed difference using Section 8. Apply (14) simultaneously and update the stored vectors, transforms, buckets and trees.
+ \item Set $\bar z$ to the resulting first block and halve the divergence budget. After the last phase use Section 11 to recover and verify the pair. Retry the outer step if necessary.
+ \item Decrease $\mu$ and repeat until the auxiliary gap is at most $\rho^2$. Recover the primal answer as in Section~\ref{sec:init}.
+\end{enumerate}
+\subsection*{Arithmetic cost per phase, suppressing logarithms}
+\begin{center}
+\renewcommand{\arraystretch}{1.19}
+\begin{tabular}{@{}p{.53\linewidth}p{.39\linewidth}@{}}
+\toprule
+Operation & Cost\\
+\midrule
+Sparsification and sampled factorization & $nd+\MM(d)$\\
+Tree construction and transforms & $nd$\\
+Preparing the selected transform rows & $d^2+\MM(d)$\\
+Point changes and list estimates & $nd$\\
+Low-scale detection & $(n/d)d^2+nd$\\
+High-scale probes and scans & $d\cdot d+d\cdot n+nd$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The only multiplication involving an entire $n$-by-$d$ array during probe preparation is a fast signed transform. All dense matrix-matrix products after selecting rows have dimensions at most $\OT(d)$. No $n$-by-$n$ projection is constructed.
+\begingroup\small
+\renewcommand{\refname}{References}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{5pt}
+\bibitem{jkz} S. Jiang, R. Kyng and G. Z\"ocklein.
+\href{https://github.com/sigact-stoc/stoc2027/releases/download/papers-2/1532.pdf}{\emph{Solving Linear Programs in Truly Matrix Multiplication Time}}. Manuscript, November 2026. Sections 4--5 and Appendices A--B.
+\bibitem{jlss} A. Jambulapati, J. R. Lee, Y. P. Liu and A. Sidford.
+\href{https://arxiv.org/abs/2311.18145}{\emph{Sparsifying Generalized Linear Models}}. Theorem 1.1, arXiv:2311.18145, 2023.
+\end{thebibliography}\endgroup
+\end{document}
+

@@ -1,0 +1,520 @@
+% Standalone source. Compile twice with pdflatex.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=25mm,right=25mm,top=25mm,bottom=24mm,headheight=15pt,headsep=11pt,footskip=26pt]{geometry}
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype,xcolor,enumitem,booktabs,fancyhdr}
+\definecolor{ink}{HTML}{162D3D}
+\definecolor{teal}{HTML}{00685E}
+\definecolor{muted}{HTML}{47606C}
+\definecolor{linecol}{HTML}{A9C0C3}
+\usepackage[colorlinks=true,linkcolor=teal,urlcolor=teal,citecolor=teal,
+  pdftitle={Bit complexity of sparse linear programming},
+  pdfsubject={Modular inverse queries for high-accuracy linear programming}]{hyperref}
+\linespread{1.04}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus .5pt minus .5pt}
+\setlength{\abovedisplayskip}{7pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{7pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\setlist[enumerate]{leftmargin=1.65em,label=\textcolor{teal}{\sffamily\bfseries\arabic*.},itemsep=3pt,topsep=3pt,parsep=0pt}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\opt}{\mathrm{OPT}}
+\newcommand{\Ot}{\widetilde O}
+\newcommand{\nnz}{\operatorname{nnz}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\range}{\operatorname{range}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\pt}[1]{\par\addvspace{5pt}{\sffamily\bfseries\color{teal}#1}\par\nobreak}
+\newcommand{\pagehead}[2]{\clearpage\phantomsection\pdfbookmark[1]{#2}{pg#1}%
+ {\color{teal}\sffamily\bfseries\small #1\hspace{.7em}}%
+ {\color{ink}\sffamily\bfseries\fontsize{18}{21}\selectfont #2\par}\vspace{3pt}}
+\newcommand{\lab}[1]{\textcolor{ink}{\textbf{#1.}}\enspace}
+\newcommand{\proofend}{\hfill\textcolor{teal}{$\square$}}
+\newcommand{\ruleline}{\par{\color{linecol}\hrule height .6pt}\vspace{4pt}}
+\newcommand{\running}[1]{{\sffamily\fontsize{8}{10}\selectfont\color{muted}#1}}
+\ifdefined\ExternalFurniture
+\pagestyle{empty}
+\else
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\running{\textbf{LINEAR PROGRAMMING}}}
+\fancyhead[R]{\running{Bit complexity}}
+\fancyfoot[L]{\running{Sparse linear programming}}
+\fancyfoot[R]{\running{\textbf{\thepage}}}
+\renewcommand{\headrule}{\color{linecol}\hrule height .45pt}
+\fi
+\raggedbottom
+
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\adj}{\operatorname{adj}}
+\newcommand{\den}{\operatorname{den}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\ctr}{\operatorname{ctr}}
+\newcommand{\rnd}{\operatorname{round}}
+\begin{document}
+\pdfbookmark[1]{Result and main idea}{result}
+{\sffamily\bfseries\color{ink}\fontsize{23}{27}\selectfont
+Bit complexity of sparse linear programming\par}
+\vspace{4pt}
+{\large\color{muted}Using modular inverse queries to implement long-step centering\par}
+\vspace{8pt}
+\ruleline
+\lab{Proposed theorem}Let $A\in\mathbb Q^{n\times n}$ have $m=\nnz(A)\ge1$ nonzeros. Suppose
+\[
+    \opt=\min\{c^\top x: Ax=b,\ x\ge0\}
+\]
+has an optimum $x^\star$ with $\norm{x^\star}_\infty\le R$. Let $R,W\ge1$ be known bounds, with $W$ bounding the absolute data entries. No rank or condition number bound on $A$ is needed. For $0<\varepsilon\le1$, the algorithm returns
+\[
+ x\ge0,\qquad \norm{Ax-b}_1\le\varepsilon,\qquad c^\top x\le\opt+\varepsilon
+\]
+in expected bit cost
+\begin{equation}
+ \boxed{\displaystyle \Ot\bigl(L_{\rm in}+nm\,\ell^2\bigr),\qquad
+       \ell=O(\log(2nRW/\varepsilon)).}
+ \label{eq:bound}
+\end{equation}
+Here $L_{\rm in}$ is the binary input length in sparse form. The tilde suppresses powers of $\log(2n)$ and $\log(2+\ell+L_{\rm in})$. We charge for random bits and fast integer arithmetic on a random-access machine. For polynomial $R,W,1/\varepsilon$ and logarithmic input entries this gives $\Ot(nm)$ bit operations. If $m=0$ the promised problem admits $x=0$.
+\vspace{3pt}
+\ruleline
+
+\pt{The main idea}
+The long-step approach \cite{jkz,song} uses a projection repeatedly. Here the modified centering rule needs $\Ot(N)$ single-coordinate updates on $N$ variables per round. A fresh linear solve for each query would lose a factor of $N$. We instead build a data structure from four exact solves of a slightly perturbed integer system $M$, using Kelner's version of Dixon lifting \cite{kelner}.
+
+Let $\Delta=|\det M|$ and $W_M=\Delta M^{-1}$. Every two-by-two minor of $W_M$ is divisible by $\Delta$. Consequently, for short integer probes $g,f$,
+\[
+    (W_M f)(g^\top W_M)\equiv (g^\top W_M f)\,W_M\pmod{\Delta}.
+\]
+Two pairs of probes typically suffice to recover the right-hand matrix modulo $\Delta$. Even though $\Delta$ has $O(N\ell)$ bits, a coordinate update or a signed subset query needs just a constant number of operations on integers of this length. We choose the scale so the centered residues give the actual answers.
+
+\pt{Where correctness comes from}
+The modular construction may fail silently. A separate lifted solve converts the candidate into a rounded primal-dual pair. The algorithm verifies the entire invariant exactly and restarts on failure. Randomness affects running time only. The proof below includes the centering argument and all precision choices.
+
+\pagehead{1}{Dyadic input and a feasible start}
+Round $R,W$ up and $\varepsilon$ down to powers of two, retaining the same notation. Delete zero rows and columns. The promise implies the deleted right sides are zero and the deleted costs are nonnegative. Reinsert zeros in the output. Let $k,d\le\min(n,m)$ be the remaining numbers of rows and columns. Define
+\[
+  U=2^{24}n'RW/\varepsilon,\qquad n'=2^{\lceil\log_2 n\rceil},\qquad
+  \ell=\log_2 U,\quad \eta=U^{-24}.
+\]
+Round each entry of $A,b,c$ to the nearest multiple of $\eta$, writing $A',b',c'$ for the results. This costs $\Ot(L_{\rm in}+(n+m)\ell)$ by fast division. All grids in the proof use deterministic nearest rounding, with ties resolved consistently. Constants are deliberately loose.
+
+\pt{Two-sided artificial variables}
+Let $S=(d+1)R$, $e=b'-R A'\one$, and $L_0=3U^8/2$. Use the auxiliary LP
+\begin{equation}
+ \begin{aligned}
+ \min\quad & (c')^\top x+L_0(w+\one^\top\zeta^++\one^\top\zeta^-)\\
+ \text{subject to}\quad & A'x+e w+\zeta^+-\zeta^-=b',\qquad \one^\top x+t=S,\\
+                         & x,t,w,\zeta^+,\zeta^-\ge0 .
+ \end{aligned}
+ \label{eq:lp}
+\end{equation}
+Write $p=(x,t,w,\zeta^+,\zeta^-)$, $Bp=\bar b$, and $\bar c$ for its variables, equality system and cost. There are $N=d+2k+2$ variables and $l=k+1$ rows. The columns indexed by $\mathcal I=(\zeta^+,t)$ form an identity. The matrix has $O(m)$ nonzeros. We use $N+l\le U$, $S\le U$, $\norm e_1\le U^3$, and both maximum row and column sums of $|B|$ at most $U^4$.
+
+Maintain the following invariant, with $s$ the vector of dual slacks.
+\begin{equation}
+ Bp=\bar b,\qquad s=\bar c-B^\top y,\qquad p,s>0,\qquad
+ p_i s_i\ge\mu,\qquad p^\top s\le2N\mu.
+ \label{eq:inv}
+\end{equation}
+Start at $p_0=(R\one,R,1,\one,\one)$, $y_0=(0_k,-L_0/R)$ and $\mu_0=U^8$. Products are $L_0+Rc_i'$ on $x$ and $L_0$ elsewhere, so \eqref{eq:inv} holds. Halve $\mu$ each round and stop at $2N\mu\le\varepsilon/4$. The number of rounds is $O(\ell)$ and $\mu> \varepsilon/(16N)\ge U^{-3}$ throughout.
+
+\pt{Recovery for the original rational input}
+Extend $x^\star$ in \eqref{eq:lp} with $w=0$ and the positive and negative parts of $b'-A'x^\star$. The total artificial mass is at most $k(1+S)\eta$. Thus the auxiliary optimum is at most
+\[
+    \opt+\big(S+L_0 k(1+S)\big)\eta\le\opt+\varepsilon/8 .
+\]
+At termination weak duality gives auxiliary cost at most $\opt+3\varepsilon/8$. Since $\norm{x}_1\le S$, converting the cost back loses at most $S\eta$, which proves the objective guarantee. The returned artificial mass $a_{\rm art}=w+\one^\top(\zeta^++\zeta^-)$ is at most $(3SW+1)/L_0$, since $|\opt|\le SW$ and $\norm{c'}_\infty\le2W$. Therefore
+\[
+  \norm{Ax-b}_1\le k(1+S)\eta+(1+\norm e_1)a_{\rm art}\le\varepsilon .
+\]
+
+\pagehead{2}{A centering step with a strict margin}
+Given \eqref{eq:inv}, put $\tau=\mu/2$, $X=\diag(p)$, $d_0=Xs/\tau$, $a=\one-d_0$, $b_0=\one+d_0$. Then $d_{0,i}\ge2$ and $\one^\top d_0\le4N$. Let $P$ project orthogonally onto $\ker(BX)$ and $H=2P-I$. For $z\in\R^N$ set
+\begin{equation}
+ u=\one+P(z-a),\quad v=u-z=d_0-(I-P)(z-a),\quad
+ p^+=Xu,\quad s^+=\tau X^{-1}v .
+ \label{eq:step}
+\end{equation}
+We have $B(p^+-p)=0$ and $s^+-s\in\range B^\top$. Orthogonality gives
+\[
+ u+v=b_0+H(z-a),\quad \ip{u-\one}{v-d_0}=0,\quad p_i^+s_i^+=\tau u_i v_i.
+\]
+
+\pt{The equation used in each round}
+Let $L=\lceil\log_2 N\rceil$, $K=16+2L$, $D=1024KN$ and $\delta=1/(256N)$. Let $g$ be odd, linear between nodes $g(2^j-1)=j$ for integers $j\ge0$. Write $(x)_+=\max(x,0)$. Define
+\begin{equation}
+ F_0(t)=|t|+\frac{3}{|t|+4/3},\qquad
+ F(t)=F_0(t)+\frac{1}{32}\left(1-\frac{|g(t)|}{K}\right)_+ ,
+ \qquad r(z)=a+H(F(z)-b_0)-z .
+ \label{eq:F}
+\end{equation}
+Here $F$ acts entrywise. The purpose of the extra term in $F$ is to obtain a stronger slope bound on page 8. The exact target is $\norm{r(z)}_2\le\delta$. We use this target in the analysis, and check the rounded pair itself in the algorithm.
+
+\pt{Margin lemma}
+If the target holds, \eqref{eq:step} gives positive vectors and
+\begin{equation}
+  \norm z_1\le6N,\qquad p_i^+s_i^+\ge(1+1/32)\tau,\qquad
+  (p^+)^\top s^+\le (7/4)N\tau .
+  \label{eq:margin}
+\end{equation}
+\lab{Proof}Since $H$ is an orthogonal involution, $u+v=F(z)-Hr(z)$. For $q=|t|$ and $\xi=1/(q+4/3)$,
+\[
+ \frac{F_0(t)^2-t^2}{4}=\frac32-2\xi+\frac94\xi^2
+   =\frac{19}{18}+\frac94(\xi-4/9)^2\in[19/18,3/2].
+\]
+The difference $u_i+v_i-F_0(z_i)$ lies in $[-\delta,9/256]$. Using $F_0(t)\le q+9/4$ and $4u_i v_i=(u_i+v_i)^2-z_i^2$ gives
+\begin{equation}
+ \frac{19}{18}-\frac{\delta}{2}(|z_i|+3)
+ \le u_i v_i\le\frac{25}{16}+\frac{|z_i|}{32}.
+ \label{eq:prod}
+\end{equation}
+Both $u_i,v_i\ge-\delta/2$ because $u_i+v_i\ge|z_i|-\delta$. Hence
+\[
+ \norm z_1-3N\delta\le d_0^\top u+\one^\top v
+    =u^\top v+\one^\top d_0\le(4+25/16)N+\norm z_1/32 .
+\]
+The left side uses $(d_0-\one)^\top u\ge-2N\delta$. Rearranging gives $\norm z_1\le6N$. Substitution into \eqref{eq:prod} proves the two product bounds. Every sum $u_i+v_i$ is positive, so both entries are positive.\proofend
+
+\pagehead{3}{A well-conditioned integer perturbation}
+At the beginning of every round, both $p$ and $s$ are multiples of $U^{-104}$, as ensured on page 11. All feasible pairs satisfying \eqref{eq:inv} obey
+\begin{equation}
+       U^{-16}\le p_i,s_i\le U^{12}.
+       \label{eq:box}
+\end{equation}
+Indeed, orthogonality between primal and dual changes gives
+$p^\top s_0+p_0^\top s=p^\top s+p_0^\top s_0\le4NU^8$. The entries of $p_0,s_0$ are at least one. This proves the upper bound, and $p_i s_i\ge\mu>U^{-3}$ gives the lower bound.
+
+\pt{An inverse block for the kernel projection}
+Set $C=BX$, $h=N+l$, and
+\begin{equation}
+ J=\begin{pmatrix}I&C^\top\\ C&0\end{pmatrix},\qquad
+ J^{-1}=\begin{pmatrix}
+ P&C^\top(CC^\top)^{-1}\\
+ (CC^\top)^{-1}C&-(CC^\top)^{-1}
+ \end{pmatrix}.
+ \label{eq:saddle}
+\end{equation}
+In this section matrix norms are spectral. Since $B$ contains an identity, $\sigma_{\min}(C)\ge U^{-16}$, and $\norm C\le U^{16}$. Thus $\norm J\le U^{17}$ and $\norm{J^{-1}}\le U^{34}$. The matrix $U^{256}J$ is integral since the denominators in $B$ and $X$ divide $U^{24}$ and $U^{104}$.
+
+\pt{Randomization that preserves fast multiplication}
+Use independent integers uniform in $\{0,\ldots,U^{24}-1\}$ for the $2h-1$ diagonals of a Toeplitz matrix and for each individual entry on the first subdiagonal and superdiagonal of a second matrix, zero elsewhere. Denote their sum by $Z_0$. Set
+\begin{equation}
+ \mathcal B=128!\, U^{128},\qquad
+ G=U^{256}J+Z_0,\qquad
+ M=I+\mathcal B G,\qquad
+ \alpha=\mathcal B U^{256}.
+ \label{eq:M}
+\end{equation}
+The dense Toeplitz part is applied by a single convolution. For $O(\ell)$-bit integers this takes $\Ot(h\ell)$ bit operations by packing polynomial coefficients in base $2^{O(\ell+\log h)}$, with enough space for all carries and separate products for positive and negative parts. Thus a product by $G$ or $G^\top$ costs $\Ot((m+h)\ell)$.
+
+Two independent properties of this construction will be used. First, all leading principal determinants of $M$ are $1\bmod\mathcal B$, so they are nonzero integers. Second,
+\[
+  \norm{M/\alpha-J}\le U^{-229},\qquad
+  \norm{\alpha M^{-1}-J^{-1}}\le U^{-160},
+  \qquad \norm{M^{-1}}\le U^{-349}.
+\]
+Indeed $\norm{Z_0}\le2hU^{24}\le U^{26}$, and the inverse error is at most $2\norm{J^{-1}}^2 U^{-229}$ by the inverse perturbation identity. The last bound follows from $\alpha\ge U^{384}$. Write $\widehat P$ for the leading $N$-by-$N$ block of $\alpha M^{-1}$. It need not be symmetric. Only the inequality
+\begin{equation}
+        \norm{\widehat P-P}\le U^{-160}
+        \label{eq:projection}
+\end{equation}
+will be used. In particular, the analysis of the centering map always uses the true orthogonal projector.
+
+\pagehead{4}{Exact solves and rank over all prime fields}
+\pt{One solve in $\Ot((m+h)h\ell)$ bits}
+For any integer right-hand side $b_1$ with $\norm{b_1}_\infty\le U^{230}$, apply Dixon lifting as in Kelner \cite{kelner}. Starting at $r_0=b_1$, form digits
+\begin{equation}
+ x_j=r_j\bmod\mathcal B,\qquad r_{j+1}=(r_j-x_j)/\mathcal B-Gx_j
+             \quad (0\le j<16h).
+ \label{eq:dixon}
+\end{equation}
+The entries of $x_j$ lie in $[0,\mathcal B)$. The recurrence implies $b_1-M\sum_{j<t}\mathcal B^j x_j=\mathcal B^t r_t$. All working entries have $O(\ell)$ bits since
+$\norm{r_{j+1}}_\infty\le\norm{r_j}_\infty/\mathcal B+1+h\mathcal B\max_{i,k}|G_{ik}|$.
+
+All entries of $M$ are bounded by $U^{500}$. Hadamard's inequality and Cramer's rule bound the absolute numerators and denominators of $M^{-1}b_1$ by $U^{600h}$. Denominators are coprime to $\mathcal B$ and $\mathcal B^{16h}>2U^{1200h}$. Combine the digits by balanced divide and conquer and use fast rational reconstruction \cite[Theorem 2.3]{kelner} on each coordinate. This costs $\Ot(h^2\ell)$ beyond the $16h$ structured products. The same proof works for $M^\top$. No factorization of an integer is required.
+
+\pt{Corank lemma}
+With probability at least $15/16$, $M$ has nullity at most one modulo \emph{every} prime. Primes dividing $\mathcal B$, including those up to $128$, cannot divide $\det M$.
+
+\lab{Small primes}Fix $128<p\le U^6$ prime, and condition on the second matrix in $Z_0$. For any $x\ne0$ in $\mathbb F_p^h$, the map from Toeplitz diagonals to the matrix-vector product with $x$ has rank $h$. If $j$ is the first nonzero index of $x$, use the diagonals with offsets $i-j$ for $1\le i\le h$. The coefficient matrix is triangular with diagonal $x_j$. Each fresh integer reduced modulo $p$ has point masses at most $1/p+U^{-24}$. Thus
+\[
+ \E\big[|\ker_{\mathbb F_p} M|-1\big]\le p^h(1/p+U^{-24})^h<2 .
+\]
+The probability of nullity at least two is at most $2/(p^2-1)$. Summation over all integers greater than $128$ gives less than $1/60$.
+
+\lab{Large primes}Write $D_j$ for the leading $j$-by-$j$ determinant of $M$, with $D_0=1$. Nullity at least two forces $D_{h-1}=D_h=0\bmod p$. At the first consecutive pair $D_j=D_{j+1}=0\bmod p$, necessarily $p\nmid D_{j-1}$. Expose the full Toeplitz matrix and the second matrix inside the leading $j$-by-$j$ block. The nonzero integer $D_j$ has at most $600h\ell$ distinct prime divisors. For each such $p>U^6$ with $p\nmid D_{j-1}$, the two fresh off-diagonal entries at $(j,j+1)$ and $(j+1,j)$ contribute a mixed coefficient $-\mathcal B^2 D_{j-1}$ in $D_{j+1}$. It is nonzero modulo $p$. Exposing one variable and then the other gives probability at most $2(1/p+U^{-24})$ of vanishing. Union over the candidate primes and all $j$ costs at most $1200 h^2\ell(U^{-6}+U^{-24})<1/100$. This proves the lemma.\proofend
+
+\pagehead{5}{Recovering the inverse modulo the determinant}
+Let $\Delta=|\det M|$ and $W_M=\Delta M^{-1}$. The algorithm does not compute $\det M$ directly. It will obtain a candidate modulus from reduced fractions. Notice that $\Delta>1$, since an integral inverse would contradict $\norm{M^{-1}}<1$.
+
+\pt{Four lifted solves}
+Independently draw two pairs $(f_j,g_j)$, $j=1,2$, with all entries independent and uniform in $\{0,\ldots,U^{24}-1\}$. For each pair use page 5 to compute
+\[
+ u_j=M^{-1} f_j,\qquad v_j=M^{-\top}g_j,\qquad
+ \theta_j=g_j^\top u_j,\qquad
+ \widehat\Delta=\lcm(\den\theta_1,\den\theta_2)
+\]
+where $\den$ means the positive denominator in lowest terms. Compute the least common multiple after both solves in each direction. Always $\widehat\Delta\mid\Delta$. Abort this trial if $\widehat\Delta=1$ or any entry of $U_j=\widehat\Delta u_j$, $V_j=\widehat\Delta v_j$ is nonintegral.
+
+\lab{Recovery probability}Condition on the corank lemma. For every $p\mid\Delta$, $M\bmod p$ has rank $h-1$. A cofactor is nonzero modulo $p$, so $W_M\bmod p$ is nonzero. The probability that $g_j^\top W_M f_j=0\bmod p$ is at most $2(1/p+U^{-24})$. Indeed, first expose $f_j$, using one nonzero row of $W_M$, and then expose $g_j$. If either scalar is nonzero modulo $p$, the full power of $p$ in $\Delta$ occurs in the corresponding reduced denominator. Independence of the probe pairs and a union bound give
+\[
+ \Pr(\widehat\Delta\ne\Delta\mid\text{corank lemma holds})
+ \le \sum_{q>128}\frac{8}{q^2}+8(600h\ell)U^{-48}<1/8 ,
+\]
+where the sum is over integers. Call the event $\widehat\Delta=\Delta$ a good recovery. Its probability exceeds $3/4$.
+
+\pt{A modular factorization}
+Set $t_j=\widehat\Delta\theta_j$. By the least common multiple definition, $\gcd(t_1,t_2,\widehat\Delta)=1$. Extended gcd gives $c_1,c_2$ with $c_1 t_1+c_2 t_2\equiv1\bmod\widehat\Delta$. On good recovery,
+\begin{equation}
+          \boxed{ W_M\equiv c_1 U_1 V_1^\top+c_2 U_2 V_2^\top
+                         \pmod{\Delta}. }
+ \label{eq:factor}
+\end{equation}
+To see this over the entire composite modulus, take any integer vectors $f,g$ and coordinate vectors $e_i,e_k$. The coefficient of $xy$ in $\det(M+xf g^\top+ye_k e_i^\top)$ is an integer. Factoring out $M$ and expanding a two-by-two determinant expresses that coefficient as
+\[
+ \frac{\operatorname{sgn}(\det M)}{\Delta}
+   \big[(g^\top W_M f)(W_M)_{ik}-(W_M f)_i(g^\top W_M)_k\big] .
+\]
+Thus each outer product in \eqref{eq:factor} equals $t_j W_M$ modulo $\Delta$, proving the formula. This argument does not assume square-free determinant.
+
+\pt{Bit sizes}
+All reduced denominators in a single solve divide $\Delta$. Partial sums for $\theta_j$ also have this property. Reducing after each addition keeps all operands at $O(h\ell)$ bits. Fast gcd and arithmetic cost $\Ot(h^2\ell)$ in total beyond the four solves. On bad recovery the operations remain bounded, but the representation need not be correct. Page 11 gives a deterministic acceptance test.
+
+\pagehead{6}{From residues to dynamic projection queries}
+Define $\ctr_q(t)$ as the unique integer in $[-q/2,q/2)$ congruent to the integer $t$ modulo $q$. Set $Q=U^{224}$. For a multiple of $Q^{-1}$ in each coordinate, say $b_2\in Q^{-1}\Z^N$ with $\norm{b_2}_2\le U^4$, put $w=(Qb_2,0_l)$. For $\sigma\in\{-1,0,1\}^N$, put $\bar\sigma=(\sigma,0_l)$. The spectral bound on page 4 gives
+\[
+ |\bar\sigma^\top M^{-1}w|
+ \le\sqrt{N}\,U^{-349}U^{228}<1/2.
+\]
+Consequently, on good recovery, the exact answer is
+\begin{equation}
+ \sigma^\top\widehat P b_2=
+ \frac{\alpha}{Q\widehat\Delta}\,
+ \ctr_{\widehat\Delta}\left(\sum_{j=1}^2 c_j
+       (\bar\sigma^\top U_j)(V_j^\top w)\right).
+ \label{eq:query}
+\end{equation}
+The smallness condition concerns the unscaled answer. It permits recovery of the signed value from a single centered residue, even for an entire signed subset of coordinates.
+
+\pt{Maintenance}
+Store the two residues $V_j^\top w\bmod\widehat\Delta$. A change to one entry of $w$ updates each residue by one multiplication and addition. A query for one row reads the relevant entries of $U_j$. For a fixed signed subset, precompute $\bar\sigma^\top U_j$ modulo $\widehat\Delta$ once. Each update and each preprocessed query then costs $\Ot(h\ell)$ bits of work. Preparing a sign vector of support $s$ costs $\Ot(sh\ell)$.
+
+\pt{The rounded residual}
+The coordinate process starts at $z=0$, rounds each update to the $U^{-80}$ grid and exits the trial on $\norm z_1>D$. Let $\widetilde F$ denote $F$ rounded entrywise to this grid. Set
+\begin{equation}
+ b_2=\widetilde F(z)-b_0,\qquad
+ \widetilde r=a-z-b_2+2\widehat P b_2 .
+ \label{eq:rr}
+\end{equation}
+The denominators of $p,s$ divide $U^{104}$ and $\tau$ is a power of two at most $U^8$. Thus $d_0=Xs/\tau$ has denominator dividing $U^{216}$, and $Qb_2$ is integral. For $\norm z_1\le D\le U^3$, the bounds $F(t)\le |t|+3$ and $\one^\top d_0\le4N$ imply $\norm{b_2}_2\le U^4$. A coordinate change to $z$ affects just one coordinate of $b_2$.
+
+Equation \eqref{eq:query} now gives any $\widetilde r_i$ and any preprocessed $\sigma^\top\widetilde r$. The extra dot product with $a-z-b_2$ is a sum of at most $N$ short dyadics, computable in $\Ot(N\ell)$ bit operations. Crucially, there is no scan of $N$ long residues during a query.
+
+Since $H=2P-I$ is orthogonal, the two errors separate as
+\[
+ \widetilde r-r=H(\widetilde F(z)-F(z))+2(\widehat P-P)b_2.
+\]
+Therefore, on good recovery, for all active iterates,
+\begin{equation}
+  \norm{\widetilde r-r}_2\le\sqrt N\,U^{-80}+2U^{-160}U^4\le U^{-77}.
+ \label{eq:err}
+\end{equation}
+This uniform bound allows adaptive queries. The algorithm never needs the dense matrix of all projection entries.
+
+\pagehead{7}{Rounded coordinate mirror descent}
+A trial begins at $z=0$. On good recovery, consider the ideal random rule that uses the exact probabilities below, with the rounded residual \eqref{eq:rr}. Define
+\[
+ w_i=1+|z_i|,\qquad m_i=w_i+\widetilde r_i^2,\qquad
+ E=\norm{\widetilde r}_2^2,\qquad Z=\sum_i m_i.
+\]
+Select $i$ with probability $m_i/Z$. Change only that entry by
+\begin{equation}
+ z_i^+=\rnd_{U^{-80}}\!\left[g^{-1}\left(g(z_i)+\frac{\widetilde r_i}{4m_i}\right)\right].
+ \label{eq:update}
+\end{equation}
+The algorithm will implement this distribution by sampling on page 10. In this section the expectation is conditional on the present state and a fixed good recovery.
+
+\pt{Existence of the reference point}
+Almost everywhere $1/(1+|t|)\le g'(t)\le\min(1,2/(1+|t|))$. On the positive half-line $F_0'(t)=1-3/(t+4/3)^2$ lies in $[-11/16,1)$. Wherever $g(t)<K$, the added term subtracts $g'(t)/(32K)$ from this derivative. Since $1+D\le2^K$, symmetry gives global $1$-Lipschitz continuity of $F$ and
+\begin{equation}
+          1-F'(t)^2\ge g'(t)/(32K)
+           \qquad (|t|\le D\text{, almost everywhere}).
+ \label{eq:curv}
+\end{equation}
+For $0<\lambda<1$, the map $z\mapsto a+\lambda H(F(z)-b_0)$ is a contraction. At its fixed point $\norm{z-a}_2\le\norm{F(z)-b_0}_2$. With $u'=(F(z)+z)/2$ and $v'=(F(z)-z)/2$, squaring gives $\ip{u'-\one}{v'-d_0}\ge0$. Both vectors are positive. Hence
+\[
+ \norm z_1\le d_0^\top u'+\one^\top v'\le (u')^\top v'+\one^\top d_0
+       \le (25/16+4)N+\norm z_1/32
+\]
+by \eqref{eq:prod} applied with zero error in the sums. A convergent subsequence as $\lambda\uparrow1$ yields $r(z^\star)=0$ and $\norm{z^\star}_1\le6N$.
+
+\pt{Drift including finite precision}
+Put $\psi(t)=\int_0^t g(s)\,ds$ and
+$\Phi(z)=\sum_i[\psi(z_i^\star)-\psi(z_i)-g(z_i)(z_i^\star-z_i)]\ge0$.
+For $x,y\in[-D,D]$, Cauchy--Schwarz and \eqref{eq:curv} give
+\[
+ (x-y)^2-(F(x)-F(y))^2
+ \ge (x-y)\int_y^x(1-F'(s)^2)\,ds
+ \ge \frac{(x-y)(g(x)-g(y))}{32K}.
+\]
+The numerator on the right is the sum of the two directed scalar Bregman divergences. Expand $\norm{z-z^\star+r}_2^2=\norm{F(z)-F(z^\star)}_2^2$ and sum the scalar inequalities. For active $z$ this gives
+\[
+ \ip{z-z^\star}{r}\le-\Phi(z)/(64K)-\norm r_2^2/2.
+\]
+Both $\norm{z-z^\star}_2$ and $\norm r_2$ are at most $U^4$ by Lipschitz continuity and $\norm z_1\le D$. Substituting \eqref{eq:err} therefore yields
+\begin{equation}
+   \ip{z-z^\star}{\widetilde r}\le-\Phi(z)/(64K)-E/2+U^{-70}.
+   \label{eq:cross}
+\end{equation}
+
+\pagehead{8}{Why the bit errors do not accumulate too far}
+Write $\Phi_i$ for the $i$th summand of $\Phi$. In the variable $\theta=g(z_i)$, this summand has derivative $g^{-1}(\theta)-z_i^\star$ and second derivative $1/g'(g^{-1}(\theta))$ almost everywhere. By the lower bound on $g'$, $\log(1+|g^{-1}(\theta)|)$ is $1$-Lipschitz. Since $m_i\ge2\sqrt{w_i}|\widetilde r_i|$, the step in $\theta$ is at most $1/(8\sqrt{w_i})$. Thus the second derivative is at most $2w_i$ along the step.
+
+Integrating, including across breakpoints, bounds the increase before rounding by
+\[
+     \frac{(z_i-z_i^\star)\widetilde r_i}{4m_i}
+             +\frac{w_i\widetilde r_i^2}{16m_i^2}.
+\]
+The unrounded coordinate has $1+|\cdot|\le2w_i$. In the original coordinate $x$ the absolute derivative is $|g'(x)(x-z_i^\star)|\le|x|+|z_i^\star|$ almost everywhere. Rounding changes the potential by at most $U^{-75}$. Average with probabilities $m_i/Z$ and use \eqref{eq:cross} and $w_i\le m_i$ to get
+\begin{equation}
+ \E[\Phi(z^+)\mid z]\le
+ \Phi(z)-\frac{\Phi(z)/(256K)+E/16}{Z}+U^{-60}.
+ \label{eq:dec}
+\end{equation}
+
+\pt{Uniform rate on the active ball}
+We have $\Phi(0)\le6KN$. Also $0\le xg(x)-\psi(x)\le2|x|$ by integrating $s g'(s)$. Thus $\Phi(z)\le12KN+2D\le3D$ on $\norm z_1\le D$. Since $Z\le2D+E$, when $E\le2D$ the first term of the decrement in \eqref{eq:dec} is at least $\Phi(z)/(1024KD)$. When $E>2D$ the second term is at least $1/32$, which is more than enough. Therefore
+\begin{equation}
+ \E[\Phi(z^+)\mid z]\le(1-1/(1024KD))\Phi(z)+U^{-60}.
+ \label{eq:dec2}
+\end{equation}
+Use the trial length
+\begin{equation}
+    T=1024KD\left\lceil\log_2\!\big(1536KN(1+D)/\delta^2\big)\right\rceil
+      = O(N\log^3 N)\le U^6 .
+ \label{eq:T}
+\end{equation}
+
+\pt{Two bounds for the stopped process}
+For all $z$, integrating the lower slope bound on $g$ gives
+\[
+ \Phi_i(z_i)\ge\frac{(z_i-z_i^\star)^2}{2(1+\max\{|z_i|,|z_i^\star|\})}.
+\]
+For $|z_i|\ge\max(1,2|z_i^\star|)$ this is at least $|z_i|/16$. Hence $\norm z_1\le13N+16\Phi(z)$. Freeze the process at the first exit from $\norm z_1\le D$. The expected frozen potential at time $T$ is at most $6KN+TU^{-60}$ by \eqref{eq:dec}. The exit probability is bounded by $16(6KN+TU^{-60})/(D-13N)<1/8$.
+
+For the second bound assign potential zero after exit. Iterating \eqref{eq:dec2} bounds the expected surviving potential by
+$\delta^2/[256(1+D)]+TU^{-60}\le\delta^2/[128(1+D)]$.
+On survival, $\norm r_2^2\le4\norm{z-z^\star}_2^2\le8(1+D)\Phi(z)$. Markov's inequality gives probability at most $1/16$ of survival and $\norm r_2>\delta$. Thus, conditional on good recovery, the ideal rounded process produces a candidate satisfying the true target with probability at least $13/16$.
+
+\pagehead{9}{Adaptive sampling with long residues}
+Directly forming the residual at every coordinate update would require $N$ long-integer queries. Use the signed subset operation \eqref{eq:query} for a balanced binary tree with $N$ leaves and height at most $L$. Independently initialize its sketches at the start of each trial. For a node with leaf set $S$ the desired mass is
+\[
+ m(S)=\sum_{i\in S} w_i+\norm{\widetilde r_S}_2^2 .
+\]
+The analysis below conditions on good recovery. We do not need the exact normalizer $Z$.
+
+\pt{Mass estimates}
+Let $\gamma=1/(8L)$. For a vector $\sigma$ of independent fair signs on $S$, zero off $S$, the value $(\sigma^\top\widetilde r)^2$ has mean $\norm{\widetilde r_S}_2^2$ and variance at most $2\norm{\widetilde r_S}_2^4$ by fourth-moment expansion. Average $16/\gamma^2$ independent samples. Chebyshev bounds failure to achieve relative error $\gamma$ by $1/8$ for a fixed vector, with zero norms exact. Use the median of $b'=2\lceil\log_2(32NT)\rceil+1$ independent averages. The failure probability is at most $2^{b'}(1/8)^{b'/2}\le1/(32NT)$. Add the exact sum of weights to obtain $\widehat m(S)$.
+
+Each node has $O(\log^3 N)$ sign vectors. The supports of all nodes at one depth are disjoint. By page 7, precomputing the two residues for every sign vector costs $\Ot(Nh\ell)$ bit operations. One node evaluation takes $\Ot(h\ell)$ bits of work. It is permissible to scan all $N$ short weights or short entries of $a-z-b_2$ in a query.
+
+\pt{Rejection without the exact normalizer}
+At a good state all mass estimates have relative error at most $\gamma$. For a proposal descend by choosing a child proportionally to the two estimated child masses. Let $\pi_i$ be the product of the resulting branching probabilities at the proposed leaf $i$, and put $\widehat Z=\widehat m([N])$. Compute $m_i$ exactly using \eqref{eq:query} and accept with probability
+\begin{equation}
+                    \frac{m_i}{2\widehat Z\pi_i}.
+ \label{eq:accept}
+\end{equation}
+Abort on an invalid probability. At a good state $\pi_i\ge[(1-\gamma)/(1+\gamma)]^L m_i/Z\ge 3m_i/(4Z)$ and $\widehat Z\ge7Z/8$, so this ratio is valid. Success probability is $Z/(2\widehat Z)\ge4/9$. Conditional on success the output law is exactly $m_i/Z$, independently of the sketch values. Abort after $2\lceil\log_2(16T)\rceil$ consecutive rejections at one update.
+
+\pt{Coupling to the ideal rounded process}
+Generate the ideal path independently of the sketches. At each good state, for fixed sketches, the joint law of the accepted index and number of attempts factors into the ideal index law and a geometric waiting time with parameter $Z/(2\widehat Z)$. Therefore we can use the next ideal index and sample the waiting time conditionally, stopping this coupling on a bad state or timeout. Rejections change no iterate. A union bound over at most $2NT$ node estimates along the independent path gives failure probability at most $1/16$. Timeouts cost at most $T(5/9)^{2\lceil\log_2(16T)\rceil}\le1/16$. Including page 9, the trial reaches the true target with conditional probability at least $11/16$.
+
+\pagehead{10}{A deterministic check and exact feasibility}
+The fast modular representation is used only to find $z$. The following procedure applies even when $\widehat\Delta$ is wrong. If $\norm z_1>D$ or a trial aborts, restart from the current $p,s,\mu$ with fresh randomness. Otherwise, after $T$ updates, use the following independent computation on the same integer matrix.
+
+\pt{One more lifted solve}
+Solve
+\[
+     Mx_{\rm chk}=(Q(z-a),0_l)
+\]
+by \eqref{eq:dixon}, with $Q=U^{224}$. The right-hand side is integral and bounded by $U^{230}$. This step uses neither the inferred modulus nor the modular factors. Compute
+\[
+ \check u=\one+(\alpha/Q)(x_{\rm chk})_{[N]},\qquad
+ \check v=\check u-z,\qquad \check p=X\check u,\qquad
+ \check s=\tau X^{-1}\check v .
+\]
+By \eqref{eq:projection}, $\norm{\check u-u}_2=\norm{\check v-v}_2\le U^{-160}\norm{z-a}_2\le U^{-156}$. The scalings in \eqref{eq:box} and $\tau\le U^8$ imply both $\check p$ and $\check s$ differ from the ideal vectors in \eqref{eq:step} by at most $U^{-132}$ per coordinate.
+
+\pt{Round the free coordinates and repair the rest}
+Let $\mathcal F$ be the complement of the identity columns $\mathcal I$ of $B$. Define
+\begin{equation}
+\begin{aligned}
+ p'_{\mathcal F}&=\rnd_{U^{-80}}(\check p_{\mathcal F}),&
+ p'_{\mathcal I}&=\bar b-B_{\mathcal F}p'_{\mathcal F},\\
+ s'_{\mathcal I}&=\rnd_{U^{-80}}(\check s_{\mathcal I}),&
+ y'&=\bar c_{\mathcal I}-s'_{\mathcal I},\qquad
+ s'_{\mathcal F}=\bar c_{\mathcal F}-B_{\mathcal F}^\top y'.
+\end{aligned}
+ \label{eq:repair}
+\end{equation}
+Both equalities in \eqref{eq:inv} are now exact. All entries have denominators dividing $U^{104}$, since $B,\bar b,\bar c$ have denominators dividing $U^{24}$. This also holds at initialization, where $R$ is a power of two dividing $U$.
+
+Check the entire invariant \eqref{eq:inv} on $(p',s',y',\tau)$ by exact dyadic arithmetic. Advance to this state only if it passes. Otherwise keep the old state and repeat the trial.
+
+\pt{Why a good candidate passes}
+The exact pair $p^+,s^+$ from \eqref{eq:step} satisfies the same linear equalities. Before repair the error on the rounded coordinates is at most $2U^{-80}$. The absolute row and column sum bounds on $B$ imply
+\[
+      \norm{p'-p^+}_\infty,\ \norm{s'-s^+}_\infty\le U^{-74}.
+\]
+Whenever $\norm r_2\le\delta$, \eqref{eq:margin} implies \eqref{eq:box} for the ideal pair at scale $\tau$. Hence positivity survives and each product changes by at most $2U^{12}U^{-74}+U^{-148}<\tau/64$. The slack in \eqref{eq:margin} gives every inequality in \eqref{eq:inv} at the new scale.
+
+This check is sufficient even if the probes miss a prime factor, a sketch is inaccurate, or the process finds a different admissible point. The stopped output always has the guarantee on page 2.
+
+\pagehead{11}{Algorithm and bit accounting}
+\pt{The complete algorithm}
+\begin{enumerate}
+\item Round the data, form the auxiliary LP \eqref{eq:lp}, and initialize the invariant \eqref{eq:inv}.
+\item If $2N\mu\le\varepsilon/4$, return the original coordinates of $p$, reinserting zeros. Otherwise set $\tau=\mu/2$ and form the sparse matrix $J$ of \eqref{eq:saddle}.
+\item Draw fresh perturbations in \eqref{eq:M}. Use four lifted solves to build the candidate factors \eqref{eq:factor}. Start at $z=0$ and initialize all signed queries for the tree on page 10.
+\item Use the sampler \eqref{eq:accept} for $T$ updates \eqref{eq:update}. On any abort or if $\norm z_1>D$, return to step 3. After $T$ updates, compute the candidate by the separate solve and \eqref{eq:repair}.
+\item If the exact check fails, return to step 3. Otherwise replace $(p,s,\mu)$ by $(p',s',\tau)$ and return to step 2.
+\end{enumerate}
+
+\pt{One trial}
+All $O(\ell)$-bit quantities, including each $F(z_i)$ before rounding, take $\Ot(\ell)$ bits of work per scalar operation. For computing $g$ and $g^{-1}$ it suffices to locate one of $O(K)$ pieces, since the dual coordinate in \eqref{eq:update} moves by at most $1/8$. A long residue has $O(h\ell)$ bits. In \eqref{eq:query} and \eqref{eq:rr} all answers have a common denominator dividing $Q\widehat\Delta$. Squares, averages, branch probabilities and products along a root-to-leaf path use at most $\Ot(h\ell)$ bits per number. Even on a failed recovery the same length bound holds. The new coordinate in \eqref{eq:update} is rounded immediately, before the next query. Exact rational coins can be drawn by rejecting out-of-range uniform binary integers, with fewer than two attempts in expectation.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+\textbf{Work in a trial} & \textbf{Expected bit cost}\\
+\midrule
+Four probe solves and modular coefficients & $\Ot((m+h)h\ell)$\\
+Initialize signed queries & $\Ot(Nh\ell)$\\
+$T=\Ot(N)$ updates, including limited proposals & $\Ot(Nh\ell)$\\
+Check solve, dyadic repair and invariant test & $\Ot((m+h)h\ell)$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+The final solve returns $h$ rationals of $O(h\ell)$ bits. Round the designated coordinates before the sparse products in \eqref{eq:repair}, so the repair and invariant checks cost just $\Ot((m+h)\ell)$. Every trial has conditional success probability at least $(3/4)(11/16)>1/2$. With $h=O(\min(n,m))$ and $O(\ell)$ rounds, summing the costs gives \eqref{eq:bound}.\proofend
+
+\pt{Background}
+\begingroup\small
+\renewcommand{\section}[2]{}
+\begin{thebibliography}{3}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\bibitem{jkz} S. Jiang, R. Kyng and G. Z\"ocklein.
+\href{https://rasmuskyng.com/}{\emph{Solving Linear Programs in Truly Matrix Multiplication Time}}.
+Manuscript, 2026. See also \href{https://sigact-stoc.github.io/stoc2027/}{submission 1532}.
+\bibitem{song} Z. Song. \href{https://arxiv.org/abs/2611.07980}{\emph{Solving Linear Programs in the Matrix Multiplication Time}}.
+arXiv:2611.07980, 2026, \S3.
+\bibitem{kelner} J. A. Kelner.
+\href{https://arxiv.org/abs/2609.38101}{\emph{Solving Linear Systems in $\widetilde O(mn\log(\kappa/\epsilon))$ Bit Operations}}.
+arXiv:2609.38101, 2026, \S\S2--3.
+\end{thebibliography}
+\endgroup
+\end{document}
