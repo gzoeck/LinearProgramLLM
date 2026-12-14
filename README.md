@@ -1,5 +1,7 @@
 # Linear programming and sparse linear systems
 
+> **Development history.** Astra 6.3 obtained each of the four results in this repository in one shot. The only exceptions across both repositories are the ℓ₂ IPM and fully dynamic effective resistance, which grew out of a month-long collaboration between human researchers and Astra.
+
 **Sparse linear programming is at least as hard as solving sparse linear equations.** A rational square system with a known bound on some solution reduces to a zero-objective linear program with twice the dimension and twice the nonzeros. Under their respective assumptions, the sparse LP and linear-system algorithms attain the same $\widetilde O(mn)$ dependence on dimension $n$ and sparsity $m$.
 
 **The two sparse linear-system solvers also use only $\widetilde O(n)$ working bits.** They read the matrix on demand. The common bound assumes short read-only input, polynomial conditioning and inverse-polynomial accuracy. The LP papers make separate time guarantees.
