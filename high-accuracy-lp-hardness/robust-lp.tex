@@ -1,0 +1,317 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=27mm,top=28mm,bottom=26mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,microtype,xcolor}
+\usepackage[colorlinks=true,urlcolor=blue!48!black,linkcolor=black]{hyperref}
+\definecolor{ink}{HTML}{122D45}
+\definecolor{ocean}{HTML}{08716F}
+\pagestyle{empty}
+\setlength\parindent{0pt}
+\setlength\parskip{6pt}
+\linespread{1.037}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\newcommand{\heading}[1]{\vspace{5pt}\par{\color{ocean}\sffamily\bfseries\large #1}\par\nopagebreak}
+\newcommand{\titleblock}[1]{{\LARGE\bfseries\sffamily\color{ink}#1\par}\vspace{4pt}}
+\newcommand{\F}{\mathbb F}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\PR}{\mathsf{P}}
+\newcommand{\RP}{\mathsf{RP}}
+\newcommand{\NC}{\mathsf{NC}}
+\newcommand{\RNC}{\mathsf{RNC}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\begin{document}
+\color{ink}
+
+
+\newcommand{\E}{\mathbb E}
+\newcommand{\Lx}{\mathcal L}
+\newcommand{\card}[1]{\lvert #1\rvert}
+\newcommand{\eps}{\varepsilon}
+
+\newcommand{\ind}[1]{\mathbf 1\{#1\}}
+\newcommand{\D}{\mathcal D}
+\newcommand{\ee}{\varnothing}
+\newcommand{\parent}{\operatorname{par}}
+\newcommand{\sq}{\mathsf s}
+\newcommand{\zero}{\mathbf 0}
+\newcommand{\vecx}{\widehat x}
+\newcommand{\bit}{\{0,1\}}
+
+
+\titleblock{Parallel LP and circuit evaluation}
+\emph{A reduction allowing inverse-polynomial feasibility error}
+
+\heading{Theorem}
+Suppose a logspace-uniform randomized Boolean circuit family, with polylogarithmic depth and polynomial size, solves the following search problem with probability at least $2/3$ on each promised input. The input is a feasible standard-form LP with $K$ variables, $Av=b$, $v\ge0$. Its objective may be identically zero. The required output is a nonnegative vector $\widehat v$ with
+\[
+ \norm{A\widehat v-b}_1\le K^{-16}
+ \left(R\sum_{i,j}|A_{ij}|+\norm b_1\right).
+ \tag{1}
+\]
+It suffices that the algorithm work under all the following promises.
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item $A,b$ are integral, with entries of magnitude at most $16K^{11}$.
+\item $A$ has full row rank and $\kappa_2(A)\le\sqrt2$.
+\item Every feasible vector has $\ell_1$ norm at most $R=4K$. Some feasible vector has every coordinate at least $1/(32K^{11})$.
+\end{itemize}
+Then $\boxed{\RP=\RNC}$, with one-sided error. A deterministic solver implies $\boxed{\PR=\NC}$. The reduction also works if the right side of (1) is replaced by an absolute bound of one in $\ell_\infty$ for these scaled integer instances.
+
+\heading{Idea}
+A circuit can have exponentially many paths. Tracking individual gate errors by a union bound over the parents at each gate can therefore require exponentially small residuals. Instead, track whether a short linear encoding of the whole prefix disagrees with the true prefix. When gate rules hold, a new disagreement requires an earlier wrong bit that escaped detection.
+
+The encoding gets $2m$ attempts to propagate a nonzero input through $m$ levels. Each attempt mixes all previous times, then all choices for the next digit. A failed attempt leaves the previous successful value available. The two mixes have separate short probability tables. This gives a polynomial-size LP even though it takes about $\log n/\log\log n$ successful steps to reach the last level.
+
+This is a self-contained conditional argument. It has not been externally refereed. The LP hypothesis concerns bit operations and does not follow from a sequential arithmetic running time. All logarithms are binary.
+
+
+\newpage
+\titleblock{A linear encoding with repeated attempts}
+Let $n\ge2$ be the number of bits to encode. Choose the least integer $m\ge2$ with $m^m\ge n$ and put
+\[
+      T=2m,\quad q=2^{\lceil\log(m^8)\rceil},\quad
+      \D=\{0,\ldots,m-1\}.
+\]
+Minimality gives $m^m\le e mn$, so $m\log m=O(\log n)$. Label the coordinates by distinct words $u_j$ in $\D^m$ in lexicographic order. Regard $z\in\bit^n$ as an array on $\D^m$ by padding with zeros. Computations in the encoding are over the field $\F_q$ of characteristic two. The seed is
+\[
+             s=((a_1,b_1),\ldots,(a_T,b_T))\in(\F_q^2)^T .
+\]
+We average uniformly over all seeds. For each time $t$, the same pair is used at every level. The LP enumerates the seeds deterministically.
+
+\heading{Two sums per attempt}
+Write $Y_{r,t}(w)$ for a field element at level $0\le r\le m$, time $0\le t\le T$ and suffix $w\in\D^{m-r}$. Set $Y_{0,0}(w)=z(w)$, $Y_{0,t}=0$ for $t>0$ and $Y_{r,0}=0$ for $r>0$. For $r,t\ge1$ define
+\begin{align}
+ B_{r,t,a}(h,w)&=\sum_{\tau=0}^{t-1}a^\tau Y_{r-1,\tau}(hw),
+        &&h\in\D,\quad a\in\F_q, \tag{2}\\
+ Y_{r,t}(w)&=\sum_{h=0}^{m-1} b_t^h B_{r,t,a_t}(h,w). && \tag{3}
+\end{align}
+Here $hw$ prepends a digit and $a^0=1$ even at zero. In (2) the coefficients of the polynomial in $a$ depend only on seed pairs strictly before $t$. The output records every time at the final level,
+\[
+                   R_s z=\big(Y_{m,t}(\ee)\big)_{t=1}^T .
+\]
+Each entry of (2) or (3) is linear in the input for any fixed seed. Writing field elements in a binary basis makes all these maps binary linear.
+
+\heading{Size}
+The seed takes $2T\log q=O(\log n)$ bits and the output takes $T\log q=O(\log n)$ bits. The maps $R_s$ are common to all input coordinates. This last property lets us compare consecutive circuit prefixes using the very same seed.
+
+
+\newpage
+\titleblock{Which distributions the proof needs}
+Fix $j$ and write $u_j=d_1\cdots d_m$. Let $w_r=d_{r+1}\cdots d_m$ denote the suffix after $r$ digits. We define events as functions of $z$ with values zero or one, writing products for intersection. Only the limited positivity stated below will be needed.
+
+\heading{Histories}
+Begin with $H_\ee=\ind{z_j=1}$. A history $\sigma$ records one bit per attempt, with $1$ denoting success. If $\sigma$ has length $t-1$ and $r<m$ successes, the next queried value is
+\[
+           W=Y_{r+1,t}(w_{r+1}).
+\]
+Set $H_{\sigma 0}=H_\sigma\ind{W=0}$ and $H_{\sigma 1}=H_\sigma\ind{W\ne0}$. Stop a branch upon its $m$th success or at time $T$. For fixed $z$, this history depends only on the seed prefix seen so far. On $H_\sigma=1$ the list
+\[
+           L_\sigma=\big(Y_{r,\tau}(w_r)\big)_{0\le\tau<t}
+\]
+contains a nonzero entry. For $r=0$ it is the input at time zero. Otherwise the time of the last success supplies it, irrespective of later failures.
+
+Let $C_\sigma$ list $z_j$ and the queried field values along $\sigma$. The list of maps for this history is determined by $\sigma,j,s$, independently of the actual input. In particular histories can be enumerated without evaluating the circuit.
+
+\heading{The lists used by the proof}
+For every seed and every unfinished history at time $t-1<T$ use the two lists
+\begin{align*}
+    &(C_\sigma,L_\sigma),\\
+    &(C_\sigma,(B_{r+1,t,a}(h,w_{r+1}))_{h\in\D})\qquad(a\in\F_q).
+\end{align*}
+Include $C_\sigma$ for every history and $(C_\sigma,R_s z)$ at each length-$T$ history with fewer than $m$ successes. These are all binary linear maps with $O(m\log q)=O(\log n)$ output bits. There are only polynomially many, since even the number of histories is less than $2^{T+1}$.
+
+Let $\Lx$ be a real linear functional on functions of $z$ with $\Lx(1)=1$. Assume $\Lx(f)\ge-\Delta$ whenever $0\le f\le1$ is a function of a single listed map, for some $\Delta\ge0$. We will show that this suffices for a small miss probability.
+
+
+\newpage
+\titleblock{The two root counts}
+Fix a history $\sigma$ as on page 3 and the seed through time $t-1$. Write $H=H_\sigma$, $d=d_{r+1}$, $w=w_{r+1}$ and
+\[
+  B_a(h)=B_{r+1,t,a}(h,w),\quad
+  J_a=\ind{B_a(d)=0},\quad
+  F_{a,b}=\ind{\textstyle\sum_h b^h B_a(h)=0}.
+\]
+All expectations over $a,b$ here are uniform. Put $\alpha=(t-1)/q$ and $\gamma=(m-1)/q$.
+
+\heading{Mixing earlier times}
+On $H=1$ the coefficients $L_\sigma$ of the polynomial $a\mapsto B_a(d)$ contain a nonzero entry. This polynomial thus has at most $t-1$ roots. In particular
+\[
+                  0\le H\big(\alpha-\E_a J_a\big)\le1.
+\]
+The entire expression depends on the first list on page 3. This yields
+$\E_a\Lx(HJ_a)\le\alpha\Lx(H)+\Delta$.
+
+\heading{Mixing the next digit}
+Fix $a$. If $J_a=0$, the polynomial in $b$ defining $F_{a,b}$ has a nonzero coefficient at index $d$. Its degree is at most $m-1$. Consequently
+\[
+               0\le H(1-J_a)\big(\gamma-\E_b F_{a,b}\big)\le1.
+\]
+This expression depends on the second list. The same is true of $HJ_a$ and $HJ_a(1-F_{a,b})$, both in $[0,1]$. Thus
+\begin{align*}
+ \E_b\Lx(HF_{a,b})
+    &\le \Lx(HJ_a)+\Delta+\gamma\Lx(H(1-J_a))+\Delta\\
+    &\le \Lx(HJ_a)+\gamma\Lx(H)+3\Delta .
+\end{align*}
+Together these inequalities bound the two children of the history by
+\begin{align}
+ \E_{a,b}\Lx(H_{\sigma0})&\le(\alpha+\gamma)\Lx(H_\sigma)+4\Delta,\tag{4}\\
+ \E_{a,b}\Lx(H_{\sigma1})&\le\Lx(H_\sigma)+\Delta. \tag{5}
+\end{align}
+For (5), $H_{\sigma0}$ is nonnegative on the second list. The separate averages in (4) are essential. A table for all earlier times and all digits together might need $\Theta(m^2)$ field entries.
+
+
+\newpage
+\titleblock{A small miss probability}
+Put $\beta=3m/q<1$. For a history $\sigma$ of length $t$ with $f$ failures,
+\[
+               \E_s \Lx(H_\sigma)\le \beta^f+(1+4t)\Delta .      \tag{6}
+\]
+Indeed $\Lx(H_\ee)\le1+\Delta$ by applying the assumption to $1-H_\ee$. For the induction, average (4) or (5) over earlier seed pairs. The multiplier in (4) lies in $[0,\beta]$, so multiplying the inductive upper bound is valid even for a functional that can take negative values. The remaining seed pairs have no effect on the history.
+
+\heading{Why a missed input requires many failures}
+Write $M_s=\ind{R_s z=0}$. Pointwise for each $z,s$, any history reaching $m$ successes has a nonzero output entry at that last success. If $z_j=1$ and $M_s=1$, its unique branch therefore ends after $T$ attempts with fewer than $m$ successes. Let $\mathcal H$ contain all length-$T$ strings with fewer than $m$ ones. This gives the identity
+\[
+                  \ind{z_j=1}M_s=\sum_{\sigma\in\mathcal H} H_\sigma M_s .
+\]
+The function $H_\sigma(1-M_s)$ depends only on the last list on page 3, so $\Lx(H_\sigma M_s)\le \Lx(H_\sigma)+\Delta$. Each $\sigma\in\mathcal H$ has at least $m$ failures, and there are at most $2^T$ such histories. By (6) we obtain
+\[
+ \boxed{\displaystyle
+   \E_s\Lx\big(\ind{z_j=1}M_s\big)
+     \le \frac{1}{16n}+2^T(2+4T)\Delta .}                         \tag{7}
+\]
+Here the term independent of $\Delta$ is bounded using
+\[
+  2^T\beta^m\le (12/m^7)^m
+             =m^{-m}(12/m^6)^m\le 1/(16n)
+\]
+since $m\ge2$ and $m^m\ge n$.
+
+\heading{What was used}
+The estimate follows from identities of functions on the Boolean cube and positivity on the indicated lists, with no conditioning of a signed functional. In particular the proof never asks for joint answers on all branches. It is important that the same functional can be used for every seed. The next page enforces this with linear equations.
+
+
+\newpage
+\titleblock{The linear program}
+Take a fan-in-two Boolean circuit of $n$ gates, including assigned inputs, in topological order. Let $x\in\bit^n$ be the true execution and $X$ a formal Boolean string. Let $X^{(i)}$ be its first $i$ bits padded by zeros and set $Z_i(s)=R_s X^{(i)}$. The LP uses the following binary linear maps $V$ of $X$.
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item Each bit $X_j$ alone.
+\item For every $i$ and $j\le i$, all lists on page 3 for coordinate $j$, applied to $X^{(i)}$.
+\item For each $0\le i<n$ and seed $s$, a gate table for $Z_i(s)$, $X_{i+1}$, and the at most two incoming bits of gate $i+1$.
+\end{itemize}
+Give each map $V$ a table $p_V(b)\ge0$ for every binary answer $b$ of the indicated length. In gate tables set each entry violating the gate rule or input assignment to zero. Include upper bounds of one. For each mask $u$ on a table answer, impose
+\[
+          \sum_b(-1)^{u\cdot b}p_V(b)=w_{uV},
+          \qquad w_0=1,\quad -1\le w_v\le1 .                    \tag{8}
+\]
+The dot product and $uV$ use binary arithmetic. The rows themselves are real. Use one shared variable per occurring nonzero mask $v$ on the $n$ bits, with $w_0$ hardwired. The zero row mask gives normalization. Exact feasibility follows from the point masses at $Vx$ with moments $(-1)^{v\cdot x}$.
+
+\heading{What approximate consistency gives}
+Let $K$ bound the size of each table, with nonnegativity exact and each other row satisfied to additive $\xi$. The characters $\chi_v(X)=(-1)^{v\cdot X}$ form a basis. Define $\Lx(\chi_v)=w_v$, extending unused moments by zero. Thus $\Lx(1)=1$. For any real $g$ with $|g|\le1$, Fourier inversion in the answer bits gives
+\[
+     \left|\Lx(g(VX))-\sum_b p_V(b)g(b)\right|\le K\xi=:\Delta. \tag{9}
+\]
+For $k$ answer bits, each coefficient $2^{-k}\sum_b g(b)(-1)^{u\cdot b}$ has magnitude at most one. Apply (8) to each term using $\chi_u(VX)=\chi_{uV}(X)$, even when masks coincide. For a function in $[0,1]$ on the image, extend by zero elsewhere. Its functional value is at least $-\Delta$. For the gate violation event the value is at most $2\Delta$, by (9) and the individual forbidden-entry constraints.
+
+
+\newpage
+\titleblock{Controlling the whole execution}
+For each $i$ and $j\le i$, substitute $z=X^{(i)}+x^{(i)}$ over $\F_2$ in the preceding argument. Formally, apply (7) to the functional $f\mapsto\Lx(f(X^{(i)}+x^{(i)}))$. Each listed map on this argument is its LP map translated by a fixed answer, since it is linear. Therefore (9) supplies precisely the needed positivity. The generator never needs $x$.
+
+Set $E_j=\ind{X_j\ne x_j}$, $D_{i,s}=\ind{Z_i(s)\ne R_s x^{(i)}}$, and $d_i=\E_s\Lx(D_{i,s})$. Equation (7) says
+\[
+  \E_s\Lx(E_j(1-D_{i,s}))\le
+       \eta':=\frac1{16n}+2^T(2+4T)\Delta.                       \tag{10}
+\]
+This bounds the event that a specific wrong input to the next gate has escaped detection.
+
+\heading{One gate step}
+Let $G$ be the event that gate $i+1$ violates its rule. For either $U=E_{i+1}$ or $U=D_{i+1,s}$, we have pointwise
+\[
+            U\le D_{i,s}+G+(1-D_{i,s})\sum_{j\in\parent(i+1)}E_j .
+                                                                    \tag{11}
+\]
+When the old sketch agrees and the rule holds, a wrong gate requires a wrong parent. A correct new bit preserves agreement because
+$Z_{i+1}(s)=Z_i(s)+X_{i+1}R_s e_{i+1}$, where $e_j$ is the $j$th unit vector. Assigned inputs have no parents.
+
+The right side of (11) minus the left is a function of one gate table with values in $[0,3]$. Equations (9)--(10) and $\Lx(G)\le2\Delta$ thus give
+\[
+       \max\{d_{i+1},\Lx(E_{i+1})\}\le d_i+2\eta'+5\Delta .
+\]
+Since $d_0=0$, if $K\ge\max\{100,n,T,2^T\}$ and $\xi=K^{-10}$, we have for every bit
+\[
+       \Lx(E_j)\le 1/8+17K^3\Delta<1/4.
+\]
+By (9), $p_{X_j}(1)$ differs from $\Lx(X_j)$ by at most $\Delta$. Thresholding at $1/2$ recovers $x_j$ for every $j$. The error bound charges each gate once, regardless of its fan-out.
+
+
+\newpage
+\titleblock{A well-conditioned standard form}
+Shift every free moment by one, writing $w_v=y_v-1$ with $0\le y_v\le2$. Keep all variables nonnegative. Write every other row as an inequality, using two rows for an equality. Let $K$ be the number of these inequalities plus the number of variables before introducing slacks. If necessary add variables with bounds $0\le y\le1$ to ensure the size bound on page 7 and that $K$ bounds every table size. Write the inequalities as $By\le b_0$. All entries of $B$ have magnitude at most one, $\norm{b_0}_\infty\le2$, and the data are integral.
+
+\heading{Thickening and slacks}
+Put $\xi=K^{-10}$, $M=4K$, $b'=b_0+(\xi/4)\mathbf 1$ and use the equations
+\[
+                 By+Mu=b',\qquad v=(y,u)\ge0 .
+\]
+Thus $v$ has $K$ coordinates. The matrix $[B\ \ MI]$ has full row rank. Its product with its transpose is $BB^\top+M^2I$ and $\norm B_2\le\norm B_F\le K$, giving $\kappa_2\le\sqrt{17/16}$. The relaxed boxes give $y_i\le3$. Each slack is at most $(3+3K)/(4K)\le1$, so $\norm v_1\le4K$.
+
+Take the deterministic solution $y^*$ from page 6 with dummy variables zero. Replace it by $(1-\theta)y^*+\theta\mathbf1$ with $\theta=\xi/(16K)$. The change of each row is at most $2K\theta=\xi/8$. Thus every original variable is at least $\theta$, and each slack is at least $\xi/(8M)=1/(32K^{11})$. This proves the interior promise.
+
+\heading{Integer scaling and the residual}
+Multiply all equations by $4K^{10}$ to get $Av=b$. Entries are integers of magnitude at most $16K^{11}$. Scaling preserves the condition number and feasible set. At $R=4K$ the right side of (1) is at most
+\[
+                K^{-16}(64K^{14}+12K^{11})<1 .
+\]
+Even $\norm{A\widehat v-b}_\infty\le1$ gives residual at most $\xi/4$ per unscaled equation. Nonnegative slacks and the $\xi/4$ relaxation now give $B\widehat y\le b_0+(\xi/2)\mathbf1$. This suffices for all estimates on pages 6--7. The LP can use zero cost throughout.
+
+
+\newpage
+\titleblock{Uniformity and one-sided error}
+\heading{Generating the LP}
+There are polynomially many seeds, prefixes, coordinates, histories and field parameters. Each map outputs $O(\log n)$ bits, so enumerating all answers and all Fourier masks costs polynomial work. Crucially, a history is specified by its successive success bits and the single seed. We do not enumerate arbitrary sets of $T$ maps.
+
+The construction can be carried out by a deterministic logspace transducer. For example, for an input at digits $d_1,\ldots,d_m$ with suffix $w$ after $r$ digits, its coefficient in $Y_{r,t}(w)$ for $r,t>0$ is
+\[
+   \sum_{0=t_0<t_1<\cdots<t_r=t}
+           \prod_{k=1}^r a_{t_k}^{\,t_{k-1}} b_{t_k}^{\,d_k}.
+\]
+This follows by expanding (2)--(3). Other suffixes contribute zero. Enumerate the time subsets by $T$ bits. The coefficients in (2) follow by one further sum. Field operations use $O(\log q)$ space, and an irreducible polynomial can be found by trial division in time polynomial in $q$. To compare $uV$ across tables, compute each bit separately and scan all bits. Keep the first occurrence of each distinct mask. Counts and indices use $O(\log n)$ space. The usual parallel simulation of logspace by configuration graph reachability gives a uniform $\NC$ reduction.
+
+\heading{From predicting to deciding}
+For $\PR$, use a polynomial-size Boolean circuit for the deterministic computation tableau. The layout is uniform, since every successive time step uses fixed local rules. A deterministic LP solver plus rounding gives $\PR\subseteq\NC$.
+
+For an $\RP$ computation, sample its polynomial-length random tape and treat it as fixed input to the tableau circuit. Every successful solver call recovers all bits simultaneously. Thus for every tape the entire predicted tableau is correct with probability at least $2/3$.
+
+Verify the initial configuration, the tape, all transitions and acceptance in parallel. This verification is in $\NC$ because each local transition is checked independently. A no-instance can never pass. On a yes-instance the acceptance probability is at least $(1/2)(2/3)=1/3$. Two trials, with independent machine tapes and solver randomness, give success at least $1-(2/3)^2=5/9$. This proves $\RP\subseteq\RNC$. The reverse containments in both cases follow by sequential simulation.
+
+
+\newpage
+\titleblock{Scope and a worked example}
+\heading{A two-digit example}
+For $m=2$ write the input as $z_{00},z_{01},z_{10},z_{11}$. At time $t$ the level-one entries are
+\[
+          Y_{1,t}(h)=z_{0h}+b_t z_{1h},\qquad h\in\{0,1\}.
+\]
+At level two the output entry is
+\[
+ Y_{2,t}(\ee)=\sum_{\tau=1}^{t-1}a_t^\tau
+       \big(Y_{1,\tau}(0)+b_tY_{1,\tau}(1)\big).
+\]
+Suppose $z_{11}=1$. If $Y_{1,1}(1)=0$, the next attempt can still try $Y_{1,2}(1)$. If this is nonzero, every subsequent time $t>2$ has a nonzero coefficient of $a_t^2$ in the polynomial $B_{2,t,a_t}(1,\ee)$. A failure at time three cannot erase the coefficient at time two. This is exactly the persistence used on page 3.
+
+\heading{Matching the solver guarantee}
+Equation (1) is the feasibility guarantee in
+\href{https://arxiv.org/pdf/1810.07896\#page=3}{Cohen, Lee and Song, Theorem 2.1}
+with $\delta=K^{-16}$. Their theorem asks for full row rank and a bound on the feasible $\ell_1$ norm. The spectral condition number and positive-coordinate promises used here also fit the parameter regime discussed in
+\href{https://arxiv.org/pdf/2304.02124\#page=5}{Ghadiri, Peng and Vempala, Definition 2 and Theorem 1.2}.
+Transpose the constraint matrix for their notation. Their discussion immediately after the theorem allows a separate input bit length.
+
+The proof requires nonnegativity of the returned vector, including slack coordinates. An absolute Euclidean residual bound of one suffices together with that sign guarantee. If signs are only approximate, a coordinatewise violation at most $1/(64K^{12})$ and a residual at most $1/2$ in $\ell_\infty$ also suffice. Clipping to zero changes each equation by at most $K(16K^{11})/(64K^{12})=1/4$.
+
+\heading{Interpretation}
+The polynomial exponents are large. The result concerns existence of a uniform parallel solver with polynomial bit work. It supplies a conditional collapse and makes no claim about the existence of that solver or an unconditional separation. The argument relies on neither a public-coin simulation nor a semidefinite constraint.
+\end{document}
+

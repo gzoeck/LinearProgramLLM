@@ -30,7 +30,6 @@
 \newcommand{\norm}[1]{\left\lVert #1\right\rVert}
 \newcommand{\abs}[1]{\lvert #1\rvert}
 \newcommand{\ind}{\mathbf{1}}
-\newcommand{\MM}{\mathsf{MM}}
 \newcommand{\term}[1]{\textbf{\color{accent}#1}\enspace}
 \newcommand{\head}[1]{\textbf{\color{ink}#1}\enspace}
 \raggedbottom
@@ -58,9 +57,9 @@
 \]
 in real-arithmetic time
 \[
- \boxed{\qquad \OT\big(nd+\MM(d)\big).\qquad}\tag{1}
+ \boxed{\qquad \OT\big(nd+d^{\omega}\big).\qquad}\tag{1}
 \]
-Here $\MM(d)$ denotes square multiplication time, with comparable inversion and factorization time. Thus the bound is $\OT(nd+d^\omega)$ with the usual convention that $\omega$ is an available multiplication exponent. If $\omega$ denotes the infimum, read the multiplication term as $d^{\omega+o(1)}$. The tilde absorbs logarithms of dimensions, magnitude bounds, inverse accuracy and inverse failure probability. Section~\ref{sec:init} gives exact equality in real arithmetic if a quantitative strict feasibility margin and a lower bound on the smallest singular value are available.
+Here $\omega$ is any attainable exponent for square matrix multiplication. We use inversion and factorization algorithms with comparable running times. The tilde absorbs logarithms of dimensions, magnitude bounds, inverse accuracy and inverse failure probability. Section~\ref{sec:init} gives exact equality in real arithmetic if a quantitative strict feasibility margin and a lower bound on the smallest singular value are available.
 
 \head{Model and scope.} We count real arithmetic operations, comparisons, standard random draws and elementary scalar functions at unit cost. This is a research argument for an arithmetic bound. It does not include a floating-point stability or bit complexity analysis.
 
@@ -158,7 +157,7 @@ We need a row selector $S:\R^n\to\R^m$, $m=\OT(d)$, with distinct selected indic
 \]
 In particular $\sum_jD_j h_{i_j}=O(n\calL)$ by taking $u=h$.
 
-\head{Construction.} We use the generalized linear model sparsification theorem of Jambulapati, Lee, Liu and Sidford~\cite[Theorem 1.1]{jlss}. For a matrix with $r$ columns and losses $f_i$ whose square roots are auto-Lipschitz and lower homogeneous with constant parameters, the theorem gives a constant-relative-error weighted subsample on any prescribed polynomial interval of total losses. The support size is $\OT(r)$ and the construction time is $\OT(\mathrm{nnz}+\MM(r)+n)$ for constant-time loss evaluation.
+\head{Construction.} We use the generalized linear model sparsification theorem of Jambulapati, Lee, Liu and Sidford~\cite[Theorem 1.1]{jlss}. For a matrix with $r$ columns and losses $f_i$ whose square roots are auto-Lipschitz and lower homogeneous with constant parameters, the theorem gives a constant-relative-error weighted subsample on any prescribed polynomial interval of total losses. The support size is $\OT(r)$ and the construction time is $\OT(\mathrm{nnz}+r^{\omega}+n)$ for constant-time loss evaluation.
 
 Apply it to $[B^\top,\bar q,h]$ with losses
 \[
@@ -176,7 +175,7 @@ For this phase define
  M=(BS^\top SB^\top)^{-1},\quad C=SB^\top M,\quad K=CB,\quad
  \Pi=K S^\top,\quad Q=I_m-\Pi .
 \]
-Here $C$ has shape $m\times d$. We have $C^\top C=M$, $\Pi$ is the orthogonal projector onto $\im(SB^\top)$ and $\|K\|\le\sqrt2$ by (7). Form $M,C,\Pi$ and a factor $L_0^\top L_0=M$ in $\OT(\MM(d))$. Keep $K$ implicit.
+Here $C$ has shape $m\times d$. We have $C^\top C=M$, $\Pi$ is the orthogonal projector onto $\im(SB^\top)$ and $\|K\|\le\sqrt2$ by (7). Form $M,C,\Pi$ and a factor $L_0^\top L_0=M$ in $\OT(d^{\omega})$. Keep $K$ implicit.
 
 The scalar curve parameter has been absorbed into $z$, freeing the letter $v$. Use three variables $X=(z,l,v)$ in $\R^n\times\R^n\times\R^m$ with target $X_*=(a,q^*,Sq^*)$. Write
 \[
@@ -378,7 +377,7 @@ All three vectors have squared norm $O(\calR)$. The time is $\OT(d)$ per row usi
 \]
 Its mean is $Kr$. Before using the signs, $K$ is fixed. A Rademacher tail bound and a union bound give $\max_{ij}|(KH^\top)_{ij}|\le O(\sqrt{\calL/N})$ with high probability because the row norms of $K$ are bounded. On this event the second moment of each output entry is $O(\calL\|r\|^2)=O(\calL\calR)$ for \emph{every} $r$. The factor $\calL$ in the group size covers this extra variance. The estimate costs $\OT(d)$ per probe, using $(Hr)_j=(HB^\top)_{j,:}y-(Hl)_j$.
 
-\head{Preparing a stream.} Predraw a stream of $\OT(d)$ independent uniform row indices with replacement for each kind of probe for the entire phase. Form $HB^\top$ by fast transforms. For the selected rows, form $HB^\top M$ and $HB^\top C^\top$ by blocking into $\OT(d)$-size square products. The transpose of the latter supplies exactly the needed columns of $KH^\top$. Form $H_m C,H_m Q$ by fast transforms. Maintain the selected entries of $Hq,Hl,H_m Qv$ in $\OT(d)$ per coordinate change. The setup costs $\OT(nd+\MM(d))$. Only consumed indices affect the iterates or future requests. Conditional on the signs and revealed history, the next unused indices remain fresh even for an adaptive state. Section~\ref{sec:time} bounds the probability of exhausting the streams.
+\head{Preparing a stream.} Predraw a stream of $\OT(d)$ independent uniform row indices with replacement for each kind of probe for the entire phase. Form $HB^\top$ by fast transforms. For the selected rows, form $HB^\top M$ and $HB^\top C^\top$ by blocking into $\OT(d)$-size square products. The transpose of the latter supplies exactly the needed columns of $KH^\top$. Form $H_m C,H_m Q$ by fast transforms. Maintain the selected entries of $Hq,Hl,H_m Qv$ in $\OT(d)$ per coordinate change. The setup costs $\OT(nd+d^{\omega})$. Only consumed indices affect the iterates or future requests. Conditional on the signs and revealed history, the next unused indices remain fresh even for an adaptive state. Section~\ref{sec:time} bounds the probability of exhausting the streams.
 \newpage
 \section{Convergence and amortized cost}\label{sec:time}
 Let one phase have $N_0=\lceil C_{10}\Lambda\calL^2/\beta\rceil=\OT(n)$ iterations. First analyze ideal lists and counts with unlimited probes. When a detector fails its stated inclusion guarantee, replace its list in this analysis by the exact threshold list. The corrected law still depends only on the state, scale and fixed setup. Thus adjacent scales telescope in expectation. Each replacement is needed with at most an arbitrarily small inverse-polynomial probability, conditionally on the state. The tree coupling of Section~\ref{sec:poisson} applies to this process. Draws of counts, probes, and test vectors for each new call are fresh.
@@ -405,7 +404,7 @@ since $\sum_{s\le\lambda_j}s\le2\lambda_j$ and $\sum_s1/s\le2$. Equations (12) a
  \OT\left(\sum_k\frac{\E[\ind_{\rm alive}\calR_k]}{\Lambda}
           \sum_{s>n/d}\frac1s\right)=\OT(d).
 \]
-This pays for the probes and all scans in (17). These estimates concern prefixes before exit. Work limits, rate overflow and stream exhaustion simply abort the trial. By Markov's inequality, polylogarithmic slack gives failure probability $O(\calL^{-3})$ per phase from these limits, in addition to exits and the coupling failures. The resulting work cap is $\OT(nd+\MM(d))$ per phase, with stream length $\OT(d)$.
+This pays for the probes and all scans in (17). These estimates concern prefixes before exit. Work limits, rate overflow and stream exhaustion simply abort the trial. By Markov's inequality, polylogarithmic slack gives failure probability $O(\calL^{-3})$ per phase from these limits, in addition to exits and the coupling failures. The resulting work cap is $\OT(nd+d^{\omega})$ per phase, with stream length $\OT(d)$.
 \newpage
 \section{Recovering an exactly feasible pair}
 After the phases one can afford a full projection to high accuracy. In this section $S$ and $M$ may be taken from the last good phase. Let $G=BB^\top$, $P=B^\top G^{-1}B$ and $f=p(z)+q(z)$. At $z=a$ we have $q^*=P f(a)$ and $p^*=(I-P) f(a)$. The map $f$ is 1-Lipschitz since $p'-q'=1$ and the derivatives have opposite signs.
@@ -485,7 +484,7 @@ Then $A_J L_J$ is the orthogonal projector onto $\im A_J$. As in Section 11, (7)
 \]
 Both residuals lie in the requisite images by optimality of the reference pair. They equal $a_0v+A_{J^c}u_{J^c}$ and $s'_J+\nu\one$, respectively, each of norm at most $6H^3\mu/\eta$. Thus the two corrections have norm at most $48H^5\mu/\eta$. Since $48H^6\mu/\eta+2H\mu<\eta/(4N)$, the corrected $u_J^+$ is positive and the dual slacks off $J$ stay positive. Set $x_J=Ru_J^+$, $x_{J^c}=0$ and $y=Cy^+/\rho$. Feasibility and complementarity hold exactly and can be verified directly.
 
-\head{Cost.} For a positive semidefinite $d$-square matrix, find a maximal invertible principal block recursively on the first half, then on its Schur complement in the second half. Skipped columns in the first half are dependent by the Gram representation. The selected columns $U$ give the image projector $P=U(U^\top U)^{-1}U^\top$. Thus $G_J^\dagger=(G_J+I-P)^{-1}P$ costs $\OT(\MM(d))$ including the recursion. Retry on failed verification. The total bound remains (1).
+\head{Cost.} For a positive semidefinite $d$-square matrix, find a maximal invertible principal block recursively on the first half, then on its Schur complement in the second half. Skipped columns in the first half are dependent by the Gram representation. The selected columns $U$ give the image projector $P=U(U^\top U)^{-1}U^\top$. Thus $G_J^\dagger=(G_J+I-P)^{-1}P$ costs $\OT(d^{\omega})$ including the recursion. Retry on failed verification. The total bound remains (1).
 \newpage
 \section{Algorithm and cost summary}
 \begin{enumerate}[leftmargin=1.65em,itemsep=4pt]
@@ -503,9 +502,9 @@ Both residuals lie in the requisite images by optimality of the reference pair. 
 \toprule
 Operation & Cost\\
 \midrule
-Sparsification and sampled factorization & $nd+\MM(d)$\\
+Sparsification and sampled factorization & $nd+d^{\omega}$\\
 Tree construction and transforms & $nd$\\
-Preparing the selected transform rows & $d^2+\MM(d)$\\
+Preparing the selected transform rows & $d^2+d^{\omega}$\\
 Point changes and list estimates & $nd$\\
 Low-scale detection & $(n/d)d^2+nd$\\
 High-scale probes and scans & $d\cdot d+d\cdot n+nd$\\

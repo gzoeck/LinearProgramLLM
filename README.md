@@ -4,41 +4,28 @@
 
 [Rasmus Kyng](https://rasmuskyng.com/) · [Maximilian Probst Gutenberg](https://sites.google.com/view/maximilianprobst/) · [Ioannis Dorkofikis](https://algopt.inf.ethz.ch/index.html) · [Aurelio Sulser](https://inf.ethz.ch/utils/search.MjQ3NzQ3.html) · [Gernot Zöcklein](https://gzoeck.github.io/)
 
-> **Development history.** Astra 6.3 obtained each of the four results in this repository in one shot. The only exceptions across both repositories are the primal-dual ℓ₂ IPM and fully dynamic effective resistance, which grew out of a month-long collaboration between human researchers and Astra.
+> **Development history.** Astra 6.3 developed each algorithm in one shot.
 
-**Sparse linear programming is at least as hard as solving sparse linear equations.** A rational square system with a known bound on some solution reduces to a zero-objective linear program with twice the dimension and twice the nonzeros. Under their respective assumptions, the sparse LP and linear-system algorithms attain the same $\widetilde O(mn)$ dependence on dimension $n$ and sparsity $m$.
+**We can solve [sparse linear systems](sparse-linear-systems/README.md) in $\widetilde O(mn)$ time using $\widetilde O(n)$ working bits.** This bit-complexity bound is stronger than a unit-cost exact arithmetic bound because it accounts for operand lengths.
 
-**The two sparse linear-system solvers also use only $\widetilde O(n)$ working bits.** They read the matrix on demand. The common bound assumes short read-only input, polynomial conditioning and inverse-polynomial accuracy. The LP papers make separate time guarantees.
+[Kelner, Theorem 1.1](https://arxiv.org/pdf/2609.38101#page=3) already gives $\widetilde O(mn)$ bit operations under the assumptions below. The two approaches here reduce the [workspace bound for the lifting algorithm](https://arxiv.org/pdf/2609.38101#page=10) from $\widetilde O(n^2)$ to $\widetilde O(n)$ bits, excluding the read-only input.
+
+**We can solve [sparse linear programs](sparse-linear-programming/README.md) in essentially the same time**, with $\widetilde O(mn)$ expected bit operations under the LP assumptions. The LP algorithm builds on [STOC 2027 submission 1532](https://sigact-stoc.github.io/stoc2027/#:~:text=Solving%20Linear%20Programs%20in%20Truly%20Matrix%20Multiplication%20Time) by Rasmus Kyng, Shunhua Jiang and Gernot Zöcklein.
+
+Here $n$ is the dimension and $m=\operatorname{nnz}(A)$. The two approaches to sparse linear systems assume a nonsingular matrix, short read-only dyadic inputs, polynomial conditioning and inverse-polynomial relative residual tolerance. The sparse LP theorem allows arbitrary rank and requires no condition-number bound.
 
 ## Problems and manuscripts
 
-Each problem folder gives the formal statements, hypotheses and accuracy guarantees claimed in the papers. Here $m=\operatorname{nnz}(A)$, and $\widetilde O$ suppresses polylogarithmic factors.
-
-| Problem | Algorithm and main bound | Manuscript |
+| Problem | Main result | Manuscripts |
 | --- | --- | --- |
-| [Sparse linear systems](sparse-linear-systems/README.md) | Deterministic reconstruction in $\widetilde O(mn)$ bit operations and $\widetilde O(n)$ working bits | [PDF](sparse-linear-systems/sparse-linear-systems.pdf) · [TeX](sparse-linear-systems/sparse-linear-systems.tex) |
-| [Sparse linear systems](sparse-linear-systems/README.md) | Two real shifts in $\widetilde O(mn)$ expected bit operations and $\widetilde O(n)$ working bits | [PDF](sparse-linear-systems/two-real-shifts.pdf) |
+| [Sparse linear systems](sparse-linear-systems/README.md) | Two approaches achieve $\widetilde O(mn)$ bit operations and $\widetilde O(n)$ working bits. Reconstruction is deterministic. The time bound for two real shifts holds in expectation. | [Reconstruction PDF](sparse-linear-systems/sparse-linear-systems.pdf) · [TeX](sparse-linear-systems/sparse-linear-systems.tex) · [Two real shifts PDF](sparse-linear-systems/two-real-shifts.pdf) |
 | [Sparse linear programming](sparse-linear-programming/README.md) | $\widetilde O(mn)$ expected bit operations for short inputs with polynomially bounded $R,W,1/\varepsilon$ | [PDF](sparse-linear-programming/sparse-lp-bits.pdf) · [TeX](sparse-linear-programming/sparse-lp-bits.tex) |
-| [Rectangular linear programming](rectangular-linear-programming/README.md) | $\widetilde O(nd+\mathsf M(d))$ real-arithmetic operations with high probability | [PDF](rectangular-linear-programming/rectangular-lp-full.pdf) · [TeX](rectangular-linear-programming/rectangular-lp-full.tex) |
+| [Rectangular linear programming](rectangular-linear-programming/README.md) | $\widetilde O(nd+d^{\omega})$ real-arithmetic operations with high probability | [PDF](rectangular-linear-programming/rectangular-lp-full.pdf) · [TeX](rectangular-linear-programming/rectangular-lp-full.tex) |
+| [Parallel hardness of high-accuracy LP feasibility](high-accuracy-lp-hardness/README.md) | An $\mathsf{NC}$ solver would imply $\mathsf{P}=\mathsf{NC}$. An $\mathsf{RNC}$ solver would imply $\mathsf{RP}=\mathsf{RNC}$. | [PDF](high-accuracy-lp-hardness/robust-lp.pdf) · [TeX](high-accuracy-lp-hardness/robust-lp.tex) |
 
-## Two ways to solve a sparse linear system
+The [shared problem statement](sparse-linear-systems/README.md) compares both approaches and gives their dependence on conditioning and accuracy. Throughout, $\widetilde O$ suppresses polylogarithmic factors.
 
-Let $A$ be nonsingular of order $n$ with condition number $\kappa=\kappa_2(A)$. Given dyadic $A,b$ and $0<\varepsilon\le1/2$, both algorithms compute $\widehat x$ satisfying
-
-$$
-\|A\widehat x-b\|_2\le\varepsilon\|b\|_2 .
-$$
-
-Neither requires a bound on $\kappa$ as input. For $O(\log(2n))$-bit read-only entries and $P=1+\lceil\log_2(n\kappa/\varepsilon)\rceil$, the [two theorems](sparse-linear-systems/README.md) give the following bounds.
-
-| Approach | Bit operations | Working bits |
-| --- | --- | --- |
-| Reconstruct one common denominator | $\widetilde O(mnP)$, deterministic | $\widetilde O(nP)$ |
-| Recover the small shift by algebraic conjugation | $O(mnP^2)$, in expectation | $O(nP)$ |
-
-For the second algorithm, round the requested tolerance down to a power of two. Each output is certified. When $\kappa$ and $1/\varepsilon$ are polynomial in $n$, $P=O(\log(2n))$. The matrix can occupy $\widetilde O(m)$ bits in addition to the working memory.
-
-## Linear programming guarantees
+## Guarantees for the two LP algorithms
 
 Let $\operatorname{OPT}=\min\{c^\top x\mid Ax=b,\ x\ge0\}$. Assume that some optimum $x^\star$ satisfies $\|x^\star\|_\infty\le R$ for a known $R$. Both LP algorithms seek an $x$ satisfying
 
@@ -56,8 +43,18 @@ $$
 
 where $L_{\mathrm{in}}$ is the sparse input length. This gives $\widetilde O(mn)$ for $O(\log(2n))$-bit entries and polynomially bounded $R,W,1/\varepsilon$.
 
-**[Rectangular LP](rectangular-linear-programming/README.md).** For real $A\in\mathbb R^{d\times n}$ of rank $d$, $1\le d<n$ and $0<\varepsilon<1$, the cost is $\widetilde O(nd+\mathsf M(d))$ real-arithmetic operations with high probability. Here $\mathsf M(d)$ is the cost of multiplying two square matrices of order $d$. An attainable multiplication exponent $\omega$ gives $\widetilde O(nd+d^\omega)$.
+**[Rectangular LP](rectangular-linear-programming/README.md).** For real $A\in\mathbb R^{d\times n}$ of rank $d$, $1\le d<n$ and $0<\varepsilon<1$, the algorithm uses $\widetilde O(nd+d^{\omega})$ real-arithmetic operations with high probability, where $\omega$ is any attainable matrix multiplication exponent.
 
-## Why the sparse LP bound matters
+## Parallel hardness of high-accuracy LP feasibility
 
-Write an unrestricted solution of $Az=b$ as $z=u-v$ with $u,v\ge0$. The [reduction](sparse-linear-programming/README.md) uses the matrix $[A\;\;-A]$, pads it with $n$ zero rows and minimizes zero. Any LP output with feasibility error at most $\delta$ yields $\|A(u-v)-b\|_1\le\delta$. For $b\ne0$, taking $0<\delta\le\min\{1,\varepsilon\|b\|_2\}$ suffices for the relative residual above because $\|r\|_2\le\|r\|_1$ for every residual $r$. The LP reduction requires a known bound on a solution, and the LP theorem gives no near-linear memory guarantee.
+[Dobkin, Lipton and Reiss (1979)](https://doi.org/10.1016/0020-0190%2879%2990152-2) established the $\mathsf{P}$-hardness of exact linear programming under logspace reductions. The [new manuscript](high-accuracy-lp-hardness/README.md) claims that **approximate feasibility alone** suffices for the same parallel hardness, even on well-conditioned, feasible instances with zero objective.
+
+For a system $Av=b$, $v\ge 0$ with $K$ variables, **high accuracy** means that the solver returns a nonnegative vector whose total absolute error across the equations satisfies
+
+$$
+\widehat v\ge 0,\qquad
+\|A\widehat v-b\|_1
+\le K^{-16}\!\left(R\sum_{i,j}|A_{ij}|+\|b\|_1\right).
+$$
+
+Here $R=4K$ bounds the $\ell_1$ norm of every feasible vector. Under the [input promises](high-accuracy-lp-hardness/README.md), a deterministic $\mathsf{NC}$ solver would imply $\mathsf{P}=\mathsf{NC}$, and a randomized $\mathsf{RNC}$ solver succeeding with probability at least $2/3$ on each input would imply $\mathsf{RP}=\mathsf{RNC}$.
