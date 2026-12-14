@@ -2,7 +2,7 @@
 
 **Project contributors**
 
-[Rasmus Kyng](https://rasmuskyng.com/) · [Maximilian Probst Gutenberg](https://sites.google.com/view/maximilianprobst/) · [Ioannis Dorkofikis](https://algopt.inf.ethz.ch/index.html) · [Aurelio Sulser](https://inf.ethz.ch/utils/search.MjQ3NzQ3.html) · [Gernot Zöcklein](https://gzoeck.github.io/)
+[Rasmus Kyng](https://rasmuskyng.com/) · [Gernot Zöcklein](https://gzoeck.github.io/)
 
 > **Development history.** Astra 6.3 developed each algorithm in one shot.
 
