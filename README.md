@@ -1,6 +1,10 @@
 # Linear programming and sparse linear systems
 
-> **Development history.** Astra 6.3 obtained each of the four results in this repository in one shot. The only exceptions across both repositories are the ℓ₂ IPM and fully dynamic effective resistance, which grew out of a month-long collaboration between human researchers and Astra.
+**Project contributors**
+
+[Rasmus Kyng](https://rasmuskyng.com/) · [Maximilian Probst Gutenberg](https://sites.google.com/view/maximilianprobst/) · [Ioannis Dorkofikis](https://algopt.inf.ethz.ch/index.html) · [Aurelio Sulser](https://inf.ethz.ch/utils/search.MjQ3NzQ3.html) · [Gernot Zöcklein](https://gzoeck.github.io/)
+
+> **Development history.** Astra 6.3 obtained each of the four results in this repository in one shot. The only exceptions across both repositories are the primal-dual ℓ₂ IPM and fully dynamic effective resistance, which grew out of a month-long collaboration between human researchers and Astra.
 
 **Sparse linear programming is at least as hard as solving sparse linear equations.** A rational square system with a known bound on some solution reduces to a zero-objective linear program with twice the dimension and twice the nonzeros. Under their respective assumptions, the sparse LP and linear-system algorithms attain the same $\widetilde O(mn)$ dependence on dimension $n$ and sparsity $m$.
 
