@@ -7,14 +7,14 @@
 Let $A\in\mathbb R^{d\times n}$ have rank $d$, with $1\le d<n$, and let $b\in\mathbb R^d$, $c\in\mathbb R^n$. Assume that
 
 $$
-\operatorname{OPT}=\min\{c^\top x\mid Ax=b,\ x\ge0\}
+\mathrm{OPT}=\min\{c^\top x\mid Ax=b,\ x\ge0\}
 $$
 
 is attained at some $x^\star$ with $\|x^\star\|_\infty\le R$. Given $R$ and $0<\varepsilon<1$, a randomized algorithm returns, with high probability, a vector $x$ satisfying
 
 $$
 x\ge0,\qquad \|Ax-b\|_1\le\varepsilon,\qquad
-c^\top x\le\operatorname{OPT}+\varepsilon .
+c^\top x\le\mathrm{OPT}+\varepsilon .
 $$
 
 The running time is $\widetilde O(nd+d^{\omega})$ in the real-arithmetic model, where $\omega$ is any attainable matrix multiplication exponent. Inversion and factorization have comparable costs. The suppressed factors are polylogarithmic in the dimensions, magnitude bounds, inverse accuracy and inverse failure probability.

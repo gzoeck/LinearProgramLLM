@@ -4,7 +4,7 @@
 
 ## Problem
 
-Let $A\in\mathbb R^{n\times n}$ be nonsingular with $m=\operatorname{nnz}(A)$ nonzeros and condition number $\kappa=\|A\|_2\|A^{-1}\|_2$. The entries of $A$ and $b\in\mathbb R^n$ are dyadic. Given $0<\varepsilon\le 1/2$, compute a dyadic vector $\widehat x$ satisfying
+Let $A\in\mathbb R^{n\times n}$ be nonsingular with $m=\mathrm{nnz}(A)$ nonzeros and condition number $\kappa=\|A\|_2\|A^{-1}\|_2$. The entries of $A$ and $b\in\mathbb R^n$ are dyadic. Given $0<\varepsilon\le 1/2$, compute a dyadic vector $\widehat x$ satisfying
 
 $$
 \|A\widehat x-b\|_2\le\varepsilon\|b\|_2.

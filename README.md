@@ -12,7 +12,7 @@
 
 **We can solve [sparse linear programs](sparse-linear-programming/README.md) in essentially the same time**, with $\widetilde O(mn)$ expected bit operations under the LP assumptions. The LP algorithm builds on [STOC 2027 submission 1532](https://sigact-stoc.github.io/stoc2027/#:~:text=Solving%20Linear%20Programs%20in%20Truly%20Matrix%20Multiplication%20Time) by Rasmus Kyng, Shunhua Jiang and Gernot Zöcklein.
 
-Here $n$ is the dimension and $m=\operatorname{nnz}(A)$. The two approaches to sparse linear systems assume a nonsingular matrix, short read-only dyadic inputs, polynomial conditioning and inverse-polynomial relative residual tolerance. The sparse LP theorem allows arbitrary rank and requires no condition-number bound.
+Here $n$ is the dimension and $m=\mathrm{nnz}(A)$. The two approaches to sparse linear systems assume a nonsingular matrix, short read-only dyadic inputs, polynomial conditioning and inverse-polynomial relative residual tolerance. The sparse LP theorem allows arbitrary rank and requires no condition-number bound.
 
 ## Problems and manuscripts
 
@@ -27,11 +27,11 @@ The [shared problem statement](sparse-linear-systems/README.md) compares both ap
 
 ## Guarantees for the two LP algorithms
 
-Let $\operatorname{OPT}=\min\{c^\top x\mid Ax=b,\ x\ge0\}$. Assume that some optimum $x^\star$ satisfies $\|x^\star\|_\infty\le R$ for a known $R$. Both LP algorithms seek an $x$ satisfying
+Let $\mathrm{OPT}=\min\{c^\top x\mid Ax=b,\ x\ge0\}$. Assume that some optimum $x^\star$ satisfies $\|x^\star\|_\infty\le R$ for a known $R$. Both LP algorithms seek an $x$ satisfying
 
 $$
 x\ge0,\qquad \|Ax-b\|_1\le\varepsilon,\qquad
-c^\top x\le\operatorname{OPT}+\varepsilon .
+c^\top x\le\mathrm{OPT}+\varepsilon .
 $$
 
 **[Sparse LP](sparse-linear-programming/README.md).** For rational data with $A\in\mathbb Q^{n\times n}$ of arbitrary rank, $m\ge1$, $0<\varepsilon\le1$, and known $R,W\ge1$ with $W$ bounding all data magnitudes, the expected bit cost is

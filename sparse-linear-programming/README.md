@@ -8,10 +8,10 @@ The algorithm builds on the long-step interior-point method of Rasmus Kyng, Shun
 
 ## Theorem · High-accuracy solution with rational data
 
-Let $A\in\mathbb Q^{n\times n}$, $b,c\in\mathbb Q^n$, and let $m=\operatorname{nnz}(A)\ge1$. Suppose
+Let $A\in\mathbb Q^{n\times n}$, $b,c\in\mathbb Q^n$, and let $m=\mathrm{nnz}(A)\ge1$. Suppose
 
 $$
-\operatorname{OPT}=\min\{c^\top x\mid Ax=b,\ x\ge0\}
+\mathrm{OPT}=\min\{c^\top x\mid Ax=b,\ x\ge0\}
 $$
 
 is attained at some $x^\star$ with $\|x^\star\|_\infty\le R$. Assume known bounds $R,W\ge1$, where $W$ bounds the absolute values of all entries of $A,b,c$. No rank or condition-number assumption on $A$ is required.
@@ -20,7 +20,7 @@ For every $0<\varepsilon\le1$, a randomized algorithm returns $x$ satisfying
 
 $$
 x\ge0,\qquad \|Ax-b\|_1\le\varepsilon,\qquad
-c^\top x\le\operatorname{OPT}+\varepsilon .
+c^\top x\le\mathrm{OPT}+\varepsilon .
 $$
 
 Let $L_{\mathrm{in}}$ be the sparse binary input length and $\ell=\lceil\log_2(2nRW/\varepsilon)\rceil$. The expected bit cost, including random bits, is
@@ -29,7 +29,7 @@ $$
 \widetilde O\!\left(L_{\mathrm{in}}+nm\ell^2\right),
 $$
 
-where the suppressed factors are powers of $\log(2n)$ and $\log(2+\ell+L_{\mathrm{in}})$. Every returned solution satisfies the stated inequalities. For $O(\log n)$-bit entries and polynomially bounded $R,W,1/\varepsilon$, the bound is $\widetilde O(n\,\operatorname{nnz}(A))$.
+where the suppressed factors are powers of $\log(2n)$ and $\log(2+\ell+L_{\mathrm{in}})$. Every returned solution satisfies the stated inequalities. For $O(\log n)$-bit entries and polynomially bounded $R,W,1/\varepsilon$, the bound is $\widetilde O(n\,\mathrm{nnz}(A))$.
 
 ## Bit complexity of the LP algorithm
 
