@@ -6,20 +6,20 @@
 
 ## Theorem · Approximate feasibility
 
-Consider a feasible system $Av=b$, $v\ge 0$, with $A\in\mathbb Z^{r\times K}$ and $b\in\mathbb Z^r$. Assume that
+Consider a feasible system $Av=b$, $v\ge 0$, with $A\in\mathbb{Z}^{r\times K}$ and $b\in\mathbb{Z}^r$. Assume that
 
 - every entry of $A$ and $b$ has magnitude at most $16K^{11}$,
 - $A$ has full row rank and $\kappa_2(A)\le\sqrt{2}$,
-- every feasible $v$ satisfies $\|v\|_1\le R=4K$, and
+- every feasible $v$ satisfies $\Vert v\Vert_1\le R=4K$, and
 - some feasible $v$ satisfies $v_j\ge 1/(32K^{11})$ for every $j$.
 
-The solver must return a vector $\widehat v$ satisfying
+The solver must return a vector $\widehat{v}$ satisfying
 
-$$
-\widehat v\ge 0,\qquad
-\|A\widehat v-b\|_1
-\le K^{-16}\!\left(R\sum_{i,j}|A_{ij}|+\|b\|_1\right).
-$$
+```math
+\widehat{v}\ge 0,\qquad
+\Vert A\widehat{v}-b\Vert_1
+\le K^{-16}(R\sum_{i,j}\vert A_{ij}\vert+\Vert b\Vert_1).
+```
 
 Here **high accuracy** bounds the sum of the absolute errors in the equality constraints. Nonnegativity holds exactly, including for slack variables. This is the feasibility guarantee of [Cohen, Lee and Song, Theorem 2.1](https://arxiv.org/pdf/1810.07896#page=3) with $\delta=K^{-16}$.
 
