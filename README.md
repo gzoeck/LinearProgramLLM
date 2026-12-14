@@ -54,7 +54,7 @@ For a system $Av=b$, $v\ge 0$ with $K$ variables, **high accuracy** means that t
 $$
 \widehat v\ge 0,\qquad
 \|A\widehat v-b\|_1
-\le K^{-16}\!\left(R\sum_{i,j}|A_{ij}|+\|b\|_1\right).
+\le K^{-16}\left(R\sum_{i,j}|A_{ij}|+\|b\|_1\right).
 $$
 
 Here $R=4K$ bounds the $\ell_1$ norm of every feasible vector. Under the [input promises](high-accuracy-lp-hardness/README.md), a deterministic $\mathsf{NC}$ solver would imply $\mathsf{P}=\mathsf{NC}$, and a randomized $\mathsf{RNC}$ solver succeeding with probability at least $2/3$ on each input would imply $\mathsf{RP}=\mathsf{RNC}$.
