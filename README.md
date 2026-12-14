@@ -1,6 +1,6 @@
 # Linear programming and sparse linear systems
 
-> **Verification status.** All results on linear programming and sparse linear systems are unverified. This includes both approaches to sparse linear systems, the sparse and rectangular LP algorithms, and the hardness result for high-accuracy LP feasibility.
+> **All linear programming and sparse linear systems results are unverified, without exception.** This includes both approaches to sparse linear systems, the sparse and rectangular LP algorithms, and the hardness result for high-accuracy LP feasibility.
 
 **Project contributors**
 
