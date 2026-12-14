@@ -1,5 +1,7 @@
 # Rectangular linear programming
 
+> **Verification status.** The claimed guarantees for the rectangular LP algorithm are unverified.
+
 [High-accuracy rectangular linear programming](rectangular-lp-full.tex) · [PDF](rectangular-lp-full.pdf) · Opening theorem and Section 12
 
 ## Theorem · Real-arithmetic complexity

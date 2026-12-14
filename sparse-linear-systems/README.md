@@ -1,5 +1,7 @@
 # Sparse linear systems in near-linear working memory
 
+> **Verification status.** The results claimed for both approaches to sparse linear systems are unverified.
+
 **We can solve sparse linear systems in $\widetilde{O}(mn)$ time using $\widetilde{O}(n)$ working bits.** Here $n$ is the dimension and $m$ is the number of nonzeros. For short read-only inputs, polynomial conditioning and inverse-polynomial accuracy, two different approaches achieve this bound. Reconstruction is deterministic, and the method of two real shifts achieves the time bound in expectation. The bit-complexity guarantee is stronger than a unit-cost exact arithmetic bound because it accounts for operand lengths.
 
 ## Problem

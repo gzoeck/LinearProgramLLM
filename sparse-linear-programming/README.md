@@ -1,5 +1,7 @@
 # Sparse linear programming
 
+> **Verification status.** The claimed guarantees for the sparse LP algorithm are unverified.
+
 [Bit complexity of sparse linear programming](sparse-lp-bits.tex) · [PDF](sparse-lp-bits.pdf) · Proposed theorem on page 1
 
 > **We can solve sparse linear programs in essentially the same time as [sparse linear systems](../sparse-linear-systems/README.md).** Under the short-input assumptions below, the LP algorithm uses $\widetilde{O}(mn)$ expected bit operations.

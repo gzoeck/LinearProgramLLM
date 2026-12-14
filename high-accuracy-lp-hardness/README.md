@@ -1,5 +1,7 @@
 # Parallel hardness of high-accuracy LP feasibility
 
+> **Verification status.** Both the deterministic and randomized hardness claims for high-accuracy LP feasibility are unverified.
+
 [Parallel LP and circuit evaluation](robust-lp.tex) · [PDF](robust-lp.pdf) · Theorem and equation (1) on page 1
 
 **An $\mathsf{NC}$ solver would imply $\mathsf{P}=\mathsf{NC}$. An $\mathsf{RNC}$ solver would imply $\mathsf{RP}=\mathsf{RNC}$.** The manuscript claims both implications even for feasible, well-conditioned linear programs with zero objective.

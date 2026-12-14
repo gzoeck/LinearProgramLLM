@@ -1,5 +1,7 @@
 # Linear programming and sparse linear systems
 
+> **Verification status.** All results on linear programming and sparse linear systems are unverified. This includes both approaches to sparse linear systems, the sparse and rectangular LP algorithms, and the hardness result for high-accuracy LP feasibility.
+
 **Project contributors**
 
 [Rasmus Kyng](https://rasmuskyng.com/) · [Gernot Zöcklein](https://gzoeck.github.io/)
