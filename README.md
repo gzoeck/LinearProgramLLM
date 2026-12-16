@@ -1,6 +1,6 @@
 # Linear programming and sparse linear systems
 
-> **All linear programming and sparse linear systems results are unverified, without exception.** This includes both approaches to sparse linear systems, the sparse and rectangular LP algorithms, and the hardness result for high-accuracy LP feasibility.
+> **All linear programming and sparse linear systems results are unverified, without exception.** This includes both approaches to sparse linear systems, the sparse and rectangular LP algorithms, and the hardness result for approximate LP feasibility.
 
 **Project contributors**
 
@@ -23,7 +23,7 @@ Here $n$ is the dimension and $m=\mathrm{nnz}(A)$. The two approaches to sparse 
 | [Sparse linear systems](sparse-linear-systems/README.md) | Two approaches achieve $\widetilde{O}(mn)$ bit operations and $\widetilde{O}(n)$ working bits. Reconstruction is deterministic. The time bound for two real shifts holds in expectation. | [Reconstruction PDF](sparse-linear-systems/sparse-linear-systems.pdf) · [TeX](sparse-linear-systems/sparse-linear-systems.tex) · [Two real shifts PDF](sparse-linear-systems/two-real-shifts.pdf) |
 | [Sparse linear programming](sparse-linear-programming/README.md) | $\widetilde{O}(mn)$ expected bit operations for short inputs with polynomially bounded $R,W,1/\varepsilon$ | [PDF](sparse-linear-programming/sparse-lp-bits.pdf) · [TeX](sparse-linear-programming/sparse-lp-bits.tex) |
 | [Rectangular linear programming](rectangular-linear-programming/README.md) | $\widetilde{O}(nd+d^{\omega})$ real-arithmetic operations with high probability | [PDF](rectangular-linear-programming/rectangular-lp-full.pdf) · [TeX](rectangular-linear-programming/rectangular-lp-full.tex) |
-| [Parallel hardness of high-accuracy LP feasibility](high-accuracy-lp-hardness/README.md) | An $\mathsf{NC}$ solver would imply $\mathsf{P}=\mathsf{NC}$. An $\mathsf{RNC}$ solver would imply $\mathsf{RP}=\mathsf{RNC}$. | [PDF](high-accuracy-lp-hardness/robust-lp.pdf) · [TeX](high-accuracy-lp-hardness/robust-lp.tex) |
+| [Parallel hardness of approximate LP feasibility](high-accuracy-lp-hardness/README.md) | Even with additive error $1/8$ in both the equations and nonnegativity, an $\mathsf{NC}$ solver would imply $\mathsf{P}=\mathsf{NC}$ and an $\mathsf{RNC}$ solver would imply $\mathsf{RP}=\mathsf{RNC}$. | [PDF](high-accuracy-lp-hardness/robust-lp.pdf) · [TeX](high-accuracy-lp-hardness/robust-lp.tex) |
 
 The [shared problem statement](sparse-linear-systems/README.md) compares both approaches and gives their dependence on conditioning and accuracy. Throughout, $\widetilde{O}$ suppresses polylogarithmic factors.
 
@@ -47,19 +47,26 @@ where $L_{\mathrm{in}}$ is the sparse input length. This gives $\widetilde{O}(mn
 
 **[Rectangular LP](rectangular-linear-programming/README.md).** For real $A\in\mathbb{R}^{d\times n}$ of rank $d$, $1\le d < n$ and $0 < \varepsilon < 1$, the algorithm uses $\widetilde{O}(nd+d^{\omega})$ real-arithmetic operations with high probability, where $\omega$ is any attainable matrix multiplication exponent.
 
-## Parallel hardness of high-accuracy LP feasibility
+## Parallel hardness of approximate LP feasibility
 
-[Dobkin, Lipton and Reiss (1979)](https://doi.org/10.1016/0020-0190%2879%2990152-2) established the $\mathsf{P}$-hardness of exact linear programming under logspace reductions. The [new manuscript](high-accuracy-lp-hardness/README.md) claims that **approximate feasibility alone** suffices for the same parallel hardness, even on well-conditioned, feasible instances with zero objective.
+[Dobkin, Lipton and Reiss (1979)](https://doi.org/10.1016/0020-0190%2879%2990152-2) established the $\mathsf{P}$-hardness of exact LP under logspace reductions. The [reduction from Circuit Value](high-accuracy-lp-hardness/README.md) allows **simultaneous errors in the equations and nonnegativity**, including slack variables. Both formulations have zero objective, polynomially bounded integer data, constant spectral condition number and polynomial Renegar condition number.
 
-For a system $Av=b$, $v\ge 0$ with $K$ variables, **high accuracy** means that the solver returns a nonnegative vector whose total absolute error across the equations satisfies
+**Constant absolute error.** For the rescaled LP $Cz=Kb$, $z\ge0$, with $K$ variables, the solver only needs to return
 
 ```math
-\widehat{v}\ge 0,\qquad
-\Vert A\widehat{v}-b\Vert_1
-\le K^{-16}(R\sum_{i,j}\vert A_{ij}\vert+\Vert b\Vert_1).
+\widehat z\ge -\tfrac18\mathbf 1,\qquad
+\Vert C\widehat z-Kb\Vert_\infty\le\tfrac18.
 ```
 
-Here $R=4K$ bounds the $\ell_1$ norm of every feasible vector. Under the [input promises](high-accuracy-lp-hardness/README.md), a deterministic $\mathsf{NC}$ solver would imply $\mathsf{P}=\mathsf{NC}$, and a randomized $\mathsf{RNC}$ solver succeeding with probability at least $2/3$ on each input would imply $\mathsf{RP}=\mathsf{RNC}$.
+**Relative equation error.** For the original $K$-variable LP $Av=b$, $v\ge0$, take $A=4K^{10}C$, $R=4K$ and $\varepsilon=K^{-16}$. It suffices to return
+
+```math
+\widehat v\ge -\varepsilon\mathbf 1,\qquad
+\Vert A\widehat v-b\Vert_1
+\le\varepsilon\left(R\sum_{i,j}\vert A_{ij}\vert+\Vert b\Vert_1\right).
+```
+
+The substitution $z=4K^{11}v$ increases the feasible $\ell_1$ radius bound from $4K$ to $16K^{12}$. With [either guarantee](high-accuracy-lp-hardness/README.md), the reduction recovers all gates in deterministic logspace. A uniform $\mathsf{NC}$ solver would imply $\mathsf{P}=\mathsf{NC}$. A uniform randomized solver of polynomial size and polylogarithmic depth succeeding with probability at least $2/3$ on each promised input would imply $\mathsf{RP}=\mathsf{RNC}$.
 
 ## Open problems & failed prompts
 

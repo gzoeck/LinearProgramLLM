@@ -5,14 +5,17 @@
 \usepackage[colorlinks=true,urlcolor=blue!48!black,linkcolor=black]{hyperref}
 \definecolor{ink}{HTML}{122D45}
 \definecolor{ocean}{HTML}{08716F}
-\pagestyle{empty}
+\hypersetup{pdftitle={Parallel LP and circuit evaluation},
+  pdfsubject={A logspace reduction allowing simultaneous equality and nonnegativity errors}}
+\pagestyle{plain}
 \setlength\parindent{0pt}
 \setlength\parskip{6pt}
 \linespread{1.037}
 \setlength{\abovedisplayskip}{6pt}
 \setlength{\belowdisplayskip}{6pt}
 \newcommand{\heading}[1]{\vspace{5pt}\par{\color{ocean}\sffamily\bfseries\large #1}\par\nopagebreak}
-\newcommand{\titleblock}[1]{{\LARGE\bfseries\sffamily\color{ink}#1\par}\vspace{4pt}}
+\newcommand{\titleblock}[1]{\pdfbookmark[0]{#1}{part.\thepage}%
+  {\LARGE\bfseries\sffamily\color{ink}#1\par}\vspace{4pt}}
 \newcommand{\F}{\mathbb F}
 \newcommand{\poly}{\operatorname{poly}}
 \newcommand{\PR}{\mathsf{P}}
@@ -41,34 +44,38 @@
 
 
 \titleblock{Parallel LP and circuit evaluation}
-\emph{A reduction allowing inverse-polynomial feasibility error}
+\emph{A logspace reduction allowing errors in both equations and nonnegativity}
 
-\heading{Theorem}
-Suppose a logspace-uniform randomized Boolean circuit family, with polylogarithmic depth and polynomial size, solves the following search problem with probability at least $2/3$ on each promised input. The input is a feasible standard-form LP with $K$ variables, $Av=b$, $v\ge0$. Its objective may be identically zero. The required output is a nonnegative vector $\widehat v$ with
+\heading{Theorem (reduction from Circuit Value)}
+Given a topologically ordered fan-in-two Boolean circuit with assigned inputs, a deterministic logspace reduction constructs a feasible LP with zero objective. The number $K\ge100$ of variables is polynomial in the circuit size. In either formulation below, we can recover all gate values in deterministic logspace from \emph{every} answer meeting both bounds. The nonnegativity tolerance applies to every coordinate, including slacks.
+
+\textbf{Absolute error.} For $Cz=Kb$, $z\ge0$, it suffices to return
 \[
- \norm{A\widehat v-b}_1\le K^{-16}
- \left(R\sum_{i,j}|A_{ij}|+\norm b_1\right).
- \tag{1}
+ \widehat z\ge-\one/8,\qquad \norm{C\widehat z-Kb}_\infty\le 1/8. \tag{1a}\label{eq:absolute}
 \]
-It suffices that the algorithm work under all the following promises.
-\begin{itemize}
-\setlength{\itemsep}{1pt}
-\item $A,b$ are integral, with entries of magnitude at most $16K^{11}$.
-\item $A$ has full row rank and $\kappa_2(A)\le\sqrt2$.
-\item Every feasible vector has $\ell_1$ norm at most $R=4K$. Some feasible vector has every coordinate at least $1/(32K^{11})$.
-\end{itemize}
-Then $\boxed{\RP=\RNC}$, with one-sided error. A deterministic solver implies $\boxed{\PR=\NC}$. The reduction also works if the right side of (1) is replaced by an absolute bound of one in $\ell_\infty$ for these scaled integer instances.
+The same equation tolerance in $\ell_1$ or $\ell_2$ also suffices. Every feasible $z$ has $\ell_1$ norm at most $16K^{12}$, and some feasible $z$ satisfies $z\ge\one/8$.
+
+\textbf{Relative equation error.} For $Av=b$, $v\ge0$, with $A=4K^{10}C$, take $R=4K$ and $\eps=K^{-16}$. It suffices to return
+\[
+ \widehat v\ge-\eps\one,\qquad
+ \norm{A\widehat v-b}_1\le\eps
+ \left(R\sum_{i,j}|A_{ij}|+\norm b_1\right). \tag{1b}\label{eq:relative}
+\]
+Every feasible $v$ has $\ell_1$ norm at most $R$, and some feasible $v$ satisfies $v\ge\one/(32K^{11})$. The change of variables is $z=4K^{11}v$.
+
+Both LPs have integer data of magnitude at most $16K^{11}$, full row rank, spectral condition number at most $\sqrt{17/16}$ and polynomial Renegar condition number.
+
+\heading{Parallel consequences}
+Suppose a logspace-uniform Boolean circuit family of polynomial size and polylogarithmic depth solves either problem on the promised inputs, returning binary rationals. A deterministic solver implies $\boxed{\PR=\NC}$. A randomized solver succeeding with probability at least $2/3$ on each input implies $\boxed{\RP=\RNC}$ with one-sided error. These are conditional claims about bit complexity.
 
 \heading{Idea}
-A circuit can have exponentially many paths. Tracking individual gate errors by a union bound over the parents at each gate can therefore require exponentially small residuals. Instead, track whether a short linear encoding of the whole prefix disagrees with the true prefix. When gate rules hold, a new disagreement requires an earlier wrong bit that escaped detection.
-
-The encoding gets $2m$ attempts to propagate a nonzero input through $m$ levels. Each attempt mixes all previous times, then all choices for the next digit. A failed attempt leaves the previous successful value available. The two mixes have separate short probability tables. This gives a polynomial-size LP even though it takes about $\log n/\log\log n$ successful steps to reach the last level.
-
-This is a self-contained conditional argument. It has not been externally refereed. The LP hypothesis concerns bit operations and does not follow from a sequential arithmetic running time. All logarithms are binary.
+A circuit can have exponentially many paths. We track disagreement with a short linear encoding of the entire execution prefix. When gate rules hold, a new disagreement requires an earlier wrong bit that escaped detection. Pages 6--8 give a rounding criterion and page 9 shows why clipping negative entries meets it. All logarithms are binary.
 
 
 \newpage
 \titleblock{A linear encoding with repeated attempts}
+The encoding gets $2m$ attempts to propagate a nonzero input through $m$ levels. Each attempt mixes all previous times, then all choices for the next digit. A failed attempt leaves earlier successes available. Separate short tables for the two mixes keep the LP polynomial in size.
+
 Let $n\ge2$ be the number of bits to encode. Choose the least integer $m\ge2$ with $m^m\ge n$ and put
 \[
       T=2m,\quad q=2^{\lceil\log(m^8)\rceil},\quad
@@ -209,7 +216,7 @@ Give each map $V$ a table $p_V(b)\ge0$ for every binary answer $b$ of the indica
 The dot product and $uV$ use binary arithmetic. The rows themselves are real. Use one shared variable per occurring nonzero mask $v$ on the $n$ bits, with $w_0$ hardwired. The zero row mask gives normalization. Exact feasibility follows from the point masses at $Vx$ with moments $(-1)^{v\cdot x}$.
 
 \heading{What approximate consistency gives}
-Let $K$ bound the size of each table, with nonnegativity exact and each other row satisfied to additive $\xi$. The characters $\chi_v(X)=(-1)^{v\cdot X}$ form a basis. Define $\Lx(\chi_v)=w_v$, extending unused moments by zero. Thus $\Lx(1)=1$. For any real $g$ with $|g|\le1$, Fourier inversion in the answer bits gives
+Let $K$ bound each table size. Assume the tables are nonnegative after clipping and each other row holds to additive $\xi$. The characters $\chi_v(X)=(-1)^{v\cdot X}$ form a basis. Define $\Lx(\chi_v)=w_v$, extending unused moments by zero. Thus $\Lx(1)=1$. For any real $g$ with $|g|\le1$, Fourier inversion in the answer bits gives
 \[
      \left|\Lx(g(VX))-\sum_b p_V(b)g(b)\right|\le K\xi=:\Delta. \tag{9}
 \]
@@ -260,12 +267,76 @@ Thus $v$ has $K$ coordinates. The matrix $[B\ \ MI]$ has full row rank. Its prod
 
 Take the deterministic solution $y^*$ from page 6 with dummy variables zero. Replace it by $(1-\theta)y^*+\theta\mathbf1$ with $\theta=\xi/(16K)$. The change of each row is at most $2K\theta=\xi/8$. Thus every original variable is at least $\theta$, and each slack is at least $\xi/(8M)=1/(32K^{11})$. This proves the interior promise.
 
-\heading{Integer scaling and the residual}
-Multiply all equations by $4K^{10}$ to get $Av=b$. Entries are integers of magnitude at most $16K^{11}$. Scaling preserves the condition number and feasible set. At $R=4K$ the right side of (1) is at most
+\heading{Integer scaling and a rounding criterion}
+Multiply all equations by $4K^{10}$ to get $Av=b$, where
 \[
-                K^{-16}(64K^{14}+12K^{11})<1 .
+ C=[\,B\ \ 4KI\,],\qquad A=4K^{10}C,\qquad b=4K^{10}b_0+\one .
 \]
-Even $\norm{A\widehat v-b}_\infty\le1$ gives residual at most $\xi/4$ per unscaled equation. Nonnegative slacks and the $\xi/4$ relaxation now give $B\widehat y\le b_0+(\xi/2)\mathbf1$. This suffices for all estimates on pages 6--7. The LP can use zero cost throughout.
+The data are integral with magnitude at most $16K^{11}$. Scaling preserves the condition number and feasible set. The objective is zero.
+
+For \emph{any} $v=(y,u)\ge0$ with $\norm{Av-b}_\infty\le1$, each unscaled equation has error at most $\xi/4$. Since $u\ge0$ and $b'=b_0+(\xi/4)\one$, we get $By\le b_0+(\xi/2)\one$. Thus pages 6--7 apply and rounding recovers every gate value.
+
+
+\newpage
+\titleblock{Simultaneous feasibility errors}
+For a returned vector $\widehat x$, write $x^+_j=\max\{\widehat x_j,0\}$. If $\widehat x\ge-\eps\one$, then $0\le x^+-\widehat x\le\eps\one$. We bound the extra residual from clipping \emph{all} coordinates, including slacks, before invoking the criterion on page 8.
+
+\heading{Absolute error on the rescaled LP}
+Put $S=4K^{11}$. The map $z=Sv$ takes $Av=b$, $v\ge0$ bijectively to $Cz=Kb$, $z\ge0$, since $SC=KA$. We have $\norm{Kb}_\infty\le 8K^{11}+K$ and $C$ is integral. The feasible $\ell_1$ radius is at most $4KS=16K^{12}$. Scaling the interior point on page 8 gives a feasible $z\ge\one/8$.
+
+Each row of $C$ has absolute sum at most $K+4K$, from the entries of $B$ and one slack coefficient. For an answer satisfying \eqref{eq:absolute}, let $\eps=1/8$. Then
+\begin{align*}
+ \norm{A(z^+/S)-b}_\infty
+ &= K^{-1}\norm{Cz^+-Kb}_\infty\\
+ &\le K^{-1}\bigl(\norm{C\widehat z-Kb}_\infty+
+                      \norm{C(z^+-\widehat z)}_\infty\bigr)\\
+ &\le (1+5K)\eps/K\le 6\eps=3/4<1 .
+\end{align*}
+Thus $z^+/S$ meets the criterion. An absolute $\ell_1$ or $\ell_2$ residual of at most $1/8$ implies the same $\ell_\infty$ bound.
+
+\heading{Relative equation error on the original LP}
+Use $Av=b$ unchanged. There are at most $K$ rows, so $H=\sum_{i,j}|A_{ij}|\le16K^{13}$ and $\norm b_1\le K(8K^{10}+1)\le12K^{11}$. Under \eqref{eq:relative}, the cost of clipping satisfies
+\[
+ \norm{A(v^+-\widehat v)}_1
+ \le\sum_{i,j}|A_{ij}|\,|v^+_j-\widehat v_j|\le\eps H .
+\]
+With $R=4K$ and $\eps=K^{-16}$ we get
+\begin{align*}
+ \norm{Av^+-b}_\infty
+ &\le \norm{Av^+-b}_1
+ \le \norm{A\widehat v-b}_1+\eps H\\
+ &\le K^{-16}\bigl((4K+1)H+\norm b_1\bigr)\\
+ &\le 64K^{-2}+16K^{-3}+12K^{-5}<1
+ \qquad(K\ge100).
+\end{align*}
+Hence $v^+$ also meets the criterion.
+
+\heading{Decoding without storing the clipped vector}
+Clipping preserves comparison with any positive threshold. For the coordinate encoding $p_{X_j}(1)$, compare $\widehat z$ directly with $S/2=2K^{11}$ in \eqref{eq:absolute}, or $\widehat v$ with $1/2$ in \eqref{eq:relative}. These comparisons recover every gate simultaneously.
+
+
+\newpage
+\titleblock{Conditioning of both formulations}
+The singular values of $C$ are in $[4K,\sqrt{17}K]$ by page 8. Multiplying by $4K^{10}$ preserves their ratio. We also bound the sensitivity of the full LP, including its right-hand side and objective.
+
+\heading{Distance to ill-posedness}
+Consider a feasible LP $\min\{0^\top x:Dx=e,\ x\ge0\}$ with $N$ variables and full row rank. Suppose $\norm x_2\le L$ for all feasible $x$ and $x^\circ\ge r\one$ for some feasible $x^\circ$ and $r>0$. Put $\sigma=\sigma_{\min}(D)$. We use the Frobenius norm definition of
+\href{https://arxiv.org/pdf/cs/0302011\#page=3}{Renegar's condition number (Dunagan, Spielman and Teng, Section 1.2)}.
+It suffices to bound the data norm divided by a radius within which primal and dual feasibility persist. We claim that such a radius is
+\[
+                 \rho=\frac{\sigma r}{4(1+L)}.
+\]
+Perturb the data to $(D+E,e+f,g)$ with $\norm{(E,f,g)}_F\le\rho$. Since $r\le L$, the least singular value of $D+E$ is at least $3\sigma/4$. Using the Moore--Penrose inverse, put $h=(D+E)^\dagger(f-Ex^\circ)$. Then $(D+E)(x^\circ+h)=e+f$ and $\norm h_2\le\rho(1+L)/(3\sigma/4)=r/3$, proving primal feasibility.
+
+If this feasible set were unbounded, normalizing an unbounded sequence and taking a subsequence would give a unit vector $d\ge0$ with $(D+E)d=0$. Put $a=D^\dagger Dd$. Then $Da=Dd$ and $\norm a_2\le\norm{Ed}_2/\sigma\le\rho/\sigma$. Thus $x^\circ+2L(d-a)$ satisfies the original equations and is nonnegative since $2L\norm a_2<r/2$. As $x^\circ,d\ge0$, its norm is at least $2L-r/2>L$, a contradiction. The perturbed feasible set is therefore nonempty and bounded. LP duality gives a feasible dual solution to $(D+E)^\top y\le g$ for every such objective $g$.
+
+\heading{Applying the bound}
+Since $e=Dx^\circ$, we obtain
+\[
+ \mathcal C_{\mathrm{Ren}}\le\frac{\norm{(D,e,0)}_F}{\rho}
+ \le \frac{4\kappa_2(D)(\sqrt N+L)(1+L)}{r}.
+\]
+For $A$, page 8 gives $L=3\sqrt K$ and $r=1/(32K^{11})$, hence $O(K^{12})$. For $C$, multiply both parameters by $S$ to get $L=12K^{11}\sqrt K$ and $r=1/8$, hence $O(K^{23})$. Both use $N=K$.
 
 
 \newpage
@@ -278,14 +349,16 @@ The construction can be carried out by a deterministic logspace transducer. For 
    \sum_{0=t_0<t_1<\cdots<t_r=t}
            \prod_{k=1}^r a_{t_k}^{\,t_{k-1}} b_{t_k}^{\,d_k}.
 \]
-This follows by expanding (2)--(3). Other suffixes contribute zero. Enumerate the time subsets by $T$ bits. The coefficients in (2) follow by one further sum. Field operations use $O(\log q)$ space, and an irreducible polynomial can be found by trial division in time polynomial in $q$. To compare $uV$ across tables, compute each bit separately and scan all bits. Keep the first occurrence of each distinct mask. Counts and indices use $O(\log n)$ space. The usual parallel simulation of logspace by configuration graph reachability gives a uniform $\NC$ reduction.
+This follows by expanding (2)--(3). Other suffixes contribute zero. Enumerate the time subsets by $T$ bits. The coefficients in (2) follow by one further sum. Field operations use $O(\log q)$ space, and an irreducible polynomial can be found by trial division in time polynomial in $q$. To compare $uV$ across tables, compute each bit separately and scan all bits. Keep the first occurrence of each distinct mask. Counts and indices use $O(\log n)$ space.
+
+Computing $K$, its fixed powers and either LP takes logarithmic space. If a dyadic tolerance is needed in \eqref{eq:relative}, use $2^{-16\lceil\log K\rceil}\le K^{-16}$. In either case a solver with logarithmic dependence on $1/\eps$ incurs at most an $O(\log K)$ factor from precision. For binary rational outputs, compare with the thresholds on page 9 by cross multiplication, scanning product bits with a logarithmic-space carry. The usual simulation of logspace by configuration graph reachability puts both construction and decoding in uniform $\NC$.
 
 \heading{From predicting to deciding}
 For $\PR$, use a polynomial-size Boolean circuit for the deterministic computation tableau. The layout is uniform, since every successive time step uses fixed local rules. A deterministic LP solver plus rounding gives $\PR\subseteq\NC$.
 
 For an $\RP$ computation, sample its polynomial-length random tape and treat it as fixed input to the tableau circuit. Every successful solver call recovers all bits simultaneously. Thus for every tape the entire predicted tableau is correct with probability at least $2/3$.
 
-Verify the initial configuration, the tape, all transitions and acceptance in parallel. This verification is in $\NC$ because each local transition is checked independently. A no-instance can never pass. On a yes-instance the acceptance probability is at least $(1/2)(2/3)=1/3$. Two trials, with independent machine tapes and solver randomness, give success at least $1-(2/3)^2=5/9$. This proves $\RP\subseteq\RNC$. The reverse containments in both cases follow by sequential simulation.
+Verify the initial configuration, the tape, all transitions and acceptance in parallel. This verification is in $\NC$ because each local transition is checked independently. A no-instance can never pass. On a yes-instance the acceptance probability is at least $(1/2)(2/3)=1/3$. Three trials with independent machine tapes and solver randomness give success at least $1-(2/3)^3=19/27>2/3$. This proves $\RP\subseteq\RNC$. The reverse containments in both cases follow by sequential simulation.
 
 
 \newpage
@@ -303,15 +376,18 @@ At level two the output entry is
 Suppose $z_{11}=1$. If $Y_{1,1}(1)=0$, the next attempt can still try $Y_{1,2}(1)$. If this is nonzero, every subsequent time $t>2$ has a nonzero coefficient of $a_t^2$ in the polynomial $B_{2,t,a_t}(1,\ee)$. A failure at time three cannot erase the coefficient at time two. This is exactly the persistence used on page 3.
 
 \heading{Matching the solver guarantee}
-Equation (1) is the feasibility guarantee in
+The equation bound in \eqref{eq:relative} is the one in
 \href{https://arxiv.org/pdf/1810.07896\#page=3}{Cohen, Lee and Song, Theorem 2.1}
-with $\delta=K^{-16}$. Their theorem asks for full row rank and a bound on the feasible $\ell_1$ norm. The spectral condition number and positive-coordinate promises used here also fit the parameter regime discussed in
+with $\delta=K^{-16}$. They require exact nonnegativity. Here each coordinate can be as low as $-K^{-16}$. The spectral condition number and positive-coordinate promises also fit the parameter regime discussed in
 \href{https://arxiv.org/pdf/2304.02124\#page=5}{Ghadiri, Peng and Vempala, Definition 2 and Theorem 1.2}.
-Transpose the constraint matrix for their notation. Their discussion immediately after the theorem allows a separate input bit length.
+Transpose the constraint matrix for their notation.
 
-The proof requires nonnegativity of the returned vector, including slack coordinates. An absolute Euclidean residual bound of one suffices together with that sign guarantee. If signs are only approximate, a coordinatewise violation at most $1/(64K^{12})$ and a residual at most $1/2$ in $\ell_\infty$ also suffice. Clipping to zero changes each equation by at most $K(16K^{11})/(64K^{12})=1/4$.
+On the original LP, exact nonnegativity allows an absolute $\ell_\infty$ residual of one. A residual of $1/2$ still suffices if each coordinate is at least $-1/(64K^{12})$, since clipping changes each equation by at most $K(16K^{11})/(64K^{12})=1/4$.
+
+\heading{Optional padding for a linear radius}
+If the solver for \eqref{eq:absolute} requires a radius at most four times the number of variables, pad to $N=8K^{12}$ variables with independent equations $4Kw_j=4K$, $w_j\ge0$. The new singular values are $4K$ and the radius is at most $16K^{12}+N-K<4N$. Page 10 with $L=4N$ and $r=1/8$ gives $\mathcal C_{\mathrm{Ren}}=O(N^2)$. A logspace counter generates the extra rows. The decoder ignores the added coordinates.
 
 \heading{Interpretation}
-The polynomial exponents are large. The result concerns existence of a uniform parallel solver with polynomial bit work. It supplies a conditional collapse and makes no claim about the existence of that solver or an unconditional separation. The argument relies on neither a public-coin simulation nor a semidefinite constraint.
+The result is conditional and has not been externally refereed. The solver hypothesis concerns parallel bit complexity. A sequential arithmetic running time alone does not imply it.
 \end{document}
 
