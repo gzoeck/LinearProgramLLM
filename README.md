@@ -60,3 +60,11 @@ For a system $Av=b$, $v\ge 0$ with $K$ variables, **high accuracy** means that t
 ```
 
 Here $R=4K$ bounds the $\ell_1$ norm of every feasible vector. Under the [input promises](high-accuracy-lp-hardness/README.md), a deterministic $\mathsf{NC}$ solver would imply $\mathsf{P}=\mathsf{NC}$, and a randomized $\mathsf{RNC}$ solver succeeding with probability at least $2/3$ on each input would imply $\mathsf{RP}=\mathsf{RNC}$.
+
+## Open problems & failed prompts
+
+I spent at least two hours prompting Astra 6.3 on the following problem. It did not find a solution.
+
+**Sparse linear programming.** Can we solve an $m$-sparse linear program using both $\widetilde{O}(mn)$ work and $\widetilde{O}(n+m)$ working memory?
+
+The [sparse LP manuscript](sparse-linear-programming/README.md) claims $\widetilde{O}(mn)$ expected bit operations under its short-input assumptions. It leaves the working memory bound open.
