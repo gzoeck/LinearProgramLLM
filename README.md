@@ -63,7 +63,7 @@ Here $R=4K$ bounds the $\ell_1$ norm of every feasible vector. Under the [input 
 
 ## Open problems & failed prompts
 
-I spent at least two hours prompting Astra 6.3 on the following problem. It did not find a solution.
+We spent at least two hours prompting Astra 6.3 on the following problem. It did not find a solution.
 
 **Sparse linear programming.** Can we solve an $m$-sparse linear program using both $\widetilde{O}(mn)$ work and $\widetilde{O}(n+m)$ working memory?
 
