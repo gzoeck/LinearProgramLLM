@@ -1,6 +1,6 @@
 # Linear programming and sparse linear systems
 
-> **The one shot results are here are not verified. We make no claim of ownership over these results and welcome anyone to independently write them up, verify them, and publish their findings.
+> **The one shot results are here are not verified. We make no claim of ownership over these results and welcome anyone to independently write them up, verify them, and publish their findings.**
 
 **Project contributors**
 
