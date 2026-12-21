@@ -1,6 +1,6 @@
 # Linear programming and sparse linear systems
 
-> **All linear programming and sparse linear systems results are unverified, without exception.** This includes both approaches to sparse linear systems, the sparse and rectangular LP algorithms, and the hardness result for approximate LP feasibility.
+> **The one shot results are here are not verified. We make no claim of ownership over these results and welcome anyone to independently write them up, verify them, and publish their findings.
 
 **Project contributors**
 
